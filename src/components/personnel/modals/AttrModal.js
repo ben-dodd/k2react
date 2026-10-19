@@ -25,7 +25,6 @@ import TextField from '@material-ui/core/TextField'
 
 import Close from '@material-ui/icons/Close'
 import UploadIcon from '@material-ui/icons/CloudUpload'
-import { sendSlackMessage } from 'actions/helpers'
 import { getUserAttrs } from 'actions/local'
 import { handleModalChange, handleModalSubmit, hideModal, onUploadFile } from 'actions/modal'
 import _ from 'lodash'
@@ -55,13 +54,6 @@ const mapDispatchToProps = (dispatch) => {
 }
 
 class AttrModal extends React.Component {
-  sendNewAttrSlack = () => {
-    let message = {
-      text: `${this.props.modalProps.staffName} has added a new qualification.\n${this.props.qualificationtypes[this.props.doc.type].name}`
-    }
-    sendSlackMessage(message, true)
-  }
-
   deleteImage = (file, uid) => {
     this.props.handleSelectChange({ id: 'fileUrl', value: null })
     this.props.handleSelectChange({ id: 'fileRef', value: null })

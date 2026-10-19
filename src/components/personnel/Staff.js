@@ -7,7 +7,6 @@ import GridList from '@material-ui/core/GridList'
 import GridListTile from '@material-ui/core/GridListTile'
 import GridListTileBar from '@material-ui/core/GridListTileBar'
 import ListItem from '@material-ui/core/ListItem'
-// import Paper from '@material-ui/core/Paper';
 import Button from '@material-ui/core/Button'
 import Chip from '@material-ui/core/Chip'
 import CircularProgress from '@material-ui/core/CircularProgress'
@@ -28,7 +27,6 @@ import LocalHospital from '@material-ui/icons/LocalHospital'
 import LocationCity from '@material-ui/icons/LocationCity'
 import School from '@material-ui/icons/School'
 
-// import ApiCalendar from 'react-google-calendar-api'
 import 'react-table/react-table.css'
 import Popup from 'reactjs-popup'
 
@@ -73,7 +71,7 @@ class Staff extends React.Component {
     }
   }
 
-  componentWillMount() {
+  componentDidMount() {
     if (!this.state.staff) this.props.fetchStaff()
   }
 
@@ -152,25 +150,6 @@ class Staff extends React.Component {
   handleTabChange = (event, value) => {
     this.props.tabStaff(value)
   }
-
-  // getEvents = (expanded, calendarid) => {
-  //   if (expanded && calendarid) {
-  //     // if (ApiCalendar.sign && !this.state.events[calendarid]) {
-  //       //console.log("Api calendar is signed");
-  //       // ApiCalendar.listUpcomingEvents(7, calendarid).then(({ result }) => {
-  //         // Possible error here
-  //         //console.log("Results in");
-  //         this.setState({
-  //           events: {
-  //             ...this.state.events,
-  //             [calendarid]: result.items
-  //           }
-  //         })
-  //         //console.log(result.items);
-  //       })
-  //     }
-  //   }
-  // }
 
   updateAllStaff = () => {
     //console.log("Updating all staff");
@@ -335,13 +314,7 @@ class Staff extends React.Component {
                     })
                     .map((user) => {
                       return (
-                        <ExpansionPanel
-                          key={user.name}
-                          onChange={(event, ex) => {
-                            return null
-                            // this.getEvents(ex, user.gmail)
-                          }}
-                        >
+                        <ExpansionPanel key={user.name}>
                           <ExpansionPanelSummary expandIcon={<ExpandMore />}>
                             <b>{user.name}</b>
                           </ExpansionPanelSummary>
