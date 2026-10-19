@@ -8,6 +8,7 @@ import { BrowserRouter } from 'react-router-dom'
 import App from './App'
 import theme from './config/theme'
 import store from './store'
+import './utils/momentSetup'
 
 ReactDOM.render(
   <MuiThemeProvider theme={theme}>

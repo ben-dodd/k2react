@@ -78,15 +78,6 @@ const mapDispatchToProps = (dispatch) => {
   }
 }
 
-// function getStyles(name, that) {
-//   return {
-//     fontWeight:
-//       that.state.personnel.indexOf(name) === -1
-//         ? 200
-//         : 600
-//   };
-// }
-
 const initState = {
   jobNumber: null,
   sampleType: 'bulk',

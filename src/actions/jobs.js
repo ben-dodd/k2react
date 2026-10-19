@@ -21,20 +21,6 @@ import moment from 'moment'
 import { auth, authRef, firestore, stateRef } from 'config/firebase'
 import { xmlToJson } from 'config/XmlToJson'
 import { dateOf, sendSlackMessage, titleCase } from './helpers'
-// import assetData from "./assetData.json";
-
-const buckets = [
-  'jobs',
-  'asbestos',
-  'asbestosbulkid',
-  'asbestosclearance',
-  'asbestosbackground',
-  'workplace',
-  'meth',
-  'bio',
-  'stack',
-  'noise'
-]
 
 export const resetJobs = () => (dispatch) => {
   dispatch({ type: RESET_JOBS })
@@ -80,20 +66,27 @@ export const authoriseWFM =
         return results.text()
       })
       .then((data) => {
-        let dataObj = JSON.parse(data)
+        let dataObj
+        try {
+          dataObj = JSON.parse(data)
+        } catch (e) {
+          console.error('WFM token response was not JSON:', data)
+          return
+        }
+        if (!dataObj.access_token) {
+          console.error('WFM authorisation failed:', dataObj)
+          return
+        }
         let expiryDate = moment().add(moment.duration(dataObj.expires_in, 'seconds'))
-        // console.log(dataObj);
         let authObj = {
           wfmAccessToken: dataObj.access_token,
           wfmRefreshToken: dataObj.refresh_token,
           wfmAccessExpiry: expiryDate.toDate()
         }
         authRef.update(authObj)
-        dispatch({
-          type: AUTHORISE_WFM,
-          payload: authObj
-        })
+        dispatch({ type: AUTHORISE_WFM, payload: authObj })
       })
+      .catch((err) => console.error('WFM authorisation request failed:', err))
   }
 
 export const fetchWFMStaff = (accessToken, refreshToken) => async (dispatch) => {

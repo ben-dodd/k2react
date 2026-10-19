@@ -12,13 +12,7 @@ class App extends Component {
       user: null
     }
 
-    this.logIn = this.logIn.bind(this)
     this.logOut = this.logOut.bind(this)
-  }
-
-  logIn() {
-    // auth.updateProfile();
-    this.setState({})
   }
 
   logOut() {

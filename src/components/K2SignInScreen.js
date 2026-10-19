@@ -4,41 +4,27 @@ import firebase, { auth } from 'config/firebase'
 import { styles } from 'config/styles'
 import { Component } from 'react'
 import FirebaseAuth from 'react-firebaseui/FirebaseAuth'
-// import "../App.css";
 import CircularProgress from '@material-ui/core/CircularProgress'
 import img_Logo from 'images/logo.png'
-// import ApiCalendar from 'react-google-calendar-api'
 
 class K2SignInScreen extends Component {
   constructor(props) {
     super(props)
 
-    this.error = ''
-    //
-    // firebase.auth.GoogleAuthProvider.setCustomParameters({
-    //   prompt: 'select_account'
-    // });
+    this.state = { signInError: '' }
 
     this.firebaseUIConfig = {
       signInFlow: 'popup',
       signInOptions: [firebase.auth.GoogleAuthProvider.PROVIDER_ID],
       callbacks: {
-        signInSuccessWithAuthResult: (authResult, redirectUrl) => {
-          this.props.app.logIn()
-          // ApiCalendar.handleAuthClick()
-          return false
-        },
+        signInSuccessWithAuthResult: () => false,
         signInFailure: (error) => {
           console.error('** Firebase sign-in failed: ', error)
-          this.loginFailed(error)
+          this.setState({ signInError: error.message || 'Sign-in failed. Please try again.' })
           return false
         }
       }
     }
-  }
-
-  loginFailed(error) {
-    this.setState(error)
   }
 
   render() {
@@ -48,8 +34,12 @@ class K2SignInScreen extends Component {
         <img className={classes.signInImage} src={img_Logo} alt='K2 Environmental Ltd' />
         {mode === 'initial' && (
           <div className={classes.signInFirebase}>
-            {/* <Button onClick='handleSignIn()'>Sign In</Button> */}
             <FirebaseAuth uiConfig={this.firebaseUIConfig} firebaseAuth={auth} />
+            {this.state.signInError && (
+              <div className={classes.signInWarning} role='alert'>
+                {this.state.signInError}
+              </div>
+            )}
           </div>
         )}
         {mode === 'loginFailed' && (
@@ -60,14 +50,6 @@ class K2SignInScreen extends Component {
             <div className={classes.signInWarning}>
               You have not been authorised to view this site. Please wait for the <a href='mailto:ben@k2.co.nz'>site admin</a> to create
               your account.
-            </div>
-          </div>
-        )}
-        {mode === 'oldVersion' && (
-          <div className={classes.flexRowCentered}>
-            <div className={classes.signInWarning}>
-              Your browser is using an old version of MyK2. Please hold the shift key and press F5 to force your browser to use the latest
-              version.
             </div>
           </div>
         )}
