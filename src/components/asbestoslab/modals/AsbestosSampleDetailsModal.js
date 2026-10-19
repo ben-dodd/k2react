@@ -100,55 +100,13 @@ class AsbestosSampleDetailsModal extends React.Component {
       if (!modalPropsSecondary || modalPropsSecondary.job !== false) job = modalProps.job
       else if (this.props.sampleView) job = this.props.sampleView.coc
 
-      let dates =
-        job && job.dates
-          ? job.dates.map((date) => {
-              return moment(dateOf(date)).format('D MMMM YYYY')
-            })
-          : []
-
       let analysisDate = 'Not analysed'
       if (sample && sample.analysisDate) {
         analysisDate = moment(dateOf(sample.analysisDate)).format('D MMMM YYYY')
       }
 
-      // let nz = moment.tz.setDefault("Pacific/Auckland");
-      moment.updateLocale('en', {
-        // workingWeekdays: [1,2,3,4,5],
-        workinghours: {
-          0: null,
-          1: ['08:00:00', '17:00:00'],
-          2: ['08:00:00', '17:00:00'],
-          3: ['08:00:00', '17:00:00'],
-          4: ['08:00:00', '17:00:00'],
-          5: ['08:00:00', '17:00:00'],
-          6: null
-        },
-        holidays: [
-          '2019-11-15',
-          '2019-12-25',
-          '2019-12-26',
-          '2020-01-01',
-          '2020-01-02',
-          '2020-02-06',
-          '2020-04-10',
-          '2020-04-13',
-          '2020-04-27',
-          '2020-06-01',
-          '2020-10-26',
-          '2020-11-13',
-          '2020-12-25',
-          '2020-12-26'
-        ]
-      })
-      moment.locale('en')
-      moment.tz.setDefault('Pacific/Auckland')
-
-      // console.log(`is working time now ${moment().isWorkingTime()}`);
-
       let endTime = new Date()
       if (sample && sample.verifyDate) endTime = dateOf(sample.verifyDate)
-      // console.log(endTime);
       let timeTotal = sample && sample.receivedDate ? moment(endTime).diff(moment(dateOf(sample.receivedDate))) : null
       let timeTotalBusiness = sample && sample.receivedDate ? moment(endTime).workingDiff(moment(dateOf(sample.receivedDate))) : null
       let timeAdmin = sample && sample.analysisDate ? moment(endTime).diff(moment(dateOf(sample.analysisDate))) : null
@@ -157,11 +115,6 @@ class AsbestosSampleDetailsModal extends React.Component {
       if (sample && sample.analysisDate) endTime = dateOf(sample.analysisDate)
       let timeLab = sample && sample.receivedDate ? moment(endTime).diff(moment(dateOf(sample.receivedDate))) : null
       let timeLabBusiness = sample && sample.receivedDate ? moment(endTime).workingDiff(moment(dateOf(sample.receivedDate))) : null
-      // console.log(milliToDHM(timeInLab));
-      // console.log(milliToDHM(timeInLabBusiness));
-      // console.log(timeInLabBusiness);
-      // //console.log(timeInLab);
-      // //console.log(timeInLabBusiness);
       let status = getSampleStatus(sample)
       let colors = getSampleColors(sample, classes)
       let layersResult = null

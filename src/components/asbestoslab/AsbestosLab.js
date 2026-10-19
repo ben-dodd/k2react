@@ -1,12 +1,6 @@
 import { withStyles } from '@material-ui/core/styles'
-import { fetchCocs, fetchCocsByJobNumber, fetchCocsBySearch, setAnalysisMode, setAnalyst } from 'actions/asbestosLab'
-import {
-  fetchWFMClients,
-  fetchWFMJobs,
-  fetchWFMLeads,
-  saveStats,
-  saveWFMItems
-} from 'actions/jobs'
+import { fetchCocs, fetchCocsByJobNumber, fetchCocsBySearch, setAnalyst } from 'actions/asbestosLab'
+import { fetchWFMJobs } from 'actions/jobs'
 import { fetchStaff } from 'actions/local'
 import { styles } from 'config/styles'
 import React from 'react'
@@ -51,10 +45,36 @@ import InputAdornment from '@material-ui/core/InputAdornment'
 import InputLabel from '@material-ui/core/InputLabel'
 import LinearProgress from '@material-ui/core/LinearProgress'
 import classNames from 'classnames'
-import moment from 'moment-timezone'
+import moment from 'moment'
 import Select from 'react-select'
 
 import { DatePicker } from '@material-ui/pickers'
+
+const COC_STAGE_ORDER = {
+  IN_TRANSIT: 0,
+  RECEIVED: 1,
+  ANALYSIS_STARTED: 2,
+  ANALYSIS_COMPLETE: 3,
+  ISSUED: 4
+}
+
+const getCocStageOrder = (coc) => {
+  const status = (coc.status || '').toLowerCase()
+
+  if (coc.versionUpToDate || status.startsWith('issued')) return COC_STAGE_ORDER.ISSUED
+  if (status.startsWith('analysis complete') || status === 'ready for issue') return COC_STAGE_ORDER.ANALYSIS_COMPLETE
+  if (
+    status.startsWith('analysis started') ||
+    status.startsWith('analysis partially') ||
+    status.startsWith('all samples verified') ||
+    status.startsWith('bulk id complete') ||
+    status.startsWith('asbestos result complete')
+  ) {
+    return COC_STAGE_ORDER.ANALYSIS_STARTED
+  }
+  if (status.startsWith('received by lab') || status.startsWith('partially received by lab')) return COC_STAGE_ORDER.RECEIVED
+  return COC_STAGE_ORDER.IN_TRANSIT
+}
 
 const mapStateToProps = (state) => {
   return {
@@ -64,17 +84,10 @@ const mapStateToProps = (state) => {
     staff: state.local.staff,
     clients: state.jobs.wfmClients,
     bulkAnalysts: state.asbestosLab.bulkAnalysts,
-    airAnalysts: state.asbestosLab.airAnalysts,
     analyst: state.asbestosLab.analyst,
-    analysisMode: state.asbestosLab.analysisMode,
     modalType: state.modal.modalType,
     modalTypeSecondary: state.modal.modalTypeSecondary,
     wfmJobs: state.jobs.wfmJobs,
-    wfmLeads: state.jobs.wfmLeads,
-    wfmClients: state.jobs.wfmClients,
-    wfmItems: state.jobs.wfmItems,
-    wfmStats: state.jobs.wfmStats,
-    filter: state.display.filterMap,
     wfmAccessToken: state.local.wfmAccessToken
   }
 }
@@ -87,17 +100,11 @@ const mapDispatchToProps = (dispatch) => {
     fetchStaff: () => dispatch(fetchStaff()),
     showModal: (modal) => dispatch(showModal(modal)),
     setAnalyst: (analyst) => dispatch(setAnalyst(analyst)),
-    setAnalysisMode: (analysisMode) => dispatch(setAnalysisMode(analysisMode)),
-    fetchWFMJobs: (accessToken, refreshToken) => dispatch(fetchWFMJobs(accessToken, refreshToken)),
-    fetchWFMLeads: (accessToken, refreshToken) => dispatch(fetchWFMLeads(accessToken, refreshToken)),
-    fetchWFMClients: (accessToken, refreshToken) => dispatch(fetchWFMClients(accessToken, refreshToken)),
-    saveWFMItems: (items) => dispatch(saveWFMItems(items)),
-    saveStats: (stats) => dispatch(saveStats(stats))
+    fetchWFMJobs: (accessToken, refreshToken) => dispatch(fetchWFMJobs(accessToken, refreshToken))
   }
 }
 
-class AsbestosLab extends React.Component {
-  // static whyDidYouRender = true;
+class AsbestosLab extends React.PureComponent {
   state = {
     analyst: false,
     searchClient: '',
@@ -106,9 +113,7 @@ class AsbestosLab extends React.Component {
     searchEndDate: moment().format('YYYY-MM-DD')
   }
 
-  UNSAFE_componentWillMount = () => {
-    // console.log(this.props.clients);
-    // console.log(this.props.clients.length === 0);
+  componentDidMount() {
     this.props.fetchCocs()
     if (this.props.me && this.props.me.auth) {
       if (
@@ -124,18 +129,10 @@ class AsbestosLab extends React.Component {
     }
     if (!this.props.staff || Object.keys(this.props.staff).length === 0) this.props.fetchStaff()
     this.getWFMData()
-    // if (this.props.jobList && Object.keys(this.props.jobList).length === 0) {
-    //   if (this.props.wfmJobs.length === 0) this.props.fetchWFMJobs();
-    //   if (this.props.wfmLeads.length === 0) this.props.fetchWFMLeads();
-    //   if (this.props.wfmClients.length === 0) this.props.fetchWFMClients();
-    //   this.props.fetchCurrentJobState(false);
-    //   if(this.props.geocodes === undefined) this.props.fetchGeocodes();
-    // }
   }
 
   getWFMData = () => {
     if (this.props.wfmAccessToken && this.props.me) {
-      // console.log(this.props.clients);
       if (!this.props.wfmJobs || this.props.wfmJobs.length === 0) {
         this.props.fetchWFMJobs(this.props.wfmAccessToken, this.props.me.wfmRefreshToken)
       }
@@ -145,104 +142,38 @@ class AsbestosLab extends React.Component {
     }
   }
 
-  shouldComponentUpdate(nextProps, nextState) {
-    if (this.props.cocs && Object.keys(this.props.cocs).length !== Object.keys(nextProps.cocs).length) return true
-    if (this.props.search !== nextProps.search) return true
-    if (this.state !== nextState) return true
-    if (this.props.modalType !== nextProps.modalType) return true
-    if (this.props.modalTypeSecondary !== nextProps.modalTypeSecondary) return true
-    else return false
-    // return true;
-  }
-
-  // shouldComponentUpdate(nextProps, nextState) {
-  //   // return true;
-  //   if (Object.keys(this.props.cocs).length !== Object.keys(nextProps.cocs).length ||
-  //     this.props.clients.length !== nextProps.clients.length ||
-  //     this.props.analyst !== nextProps.analyst ||
-  //     this.state !== nextState) {
-  //     return true;
-  //   } else {
-  //     return false;
-  //   }
-  // }
-
   render() {
     const { cocs, classes, modalType, modalTypeSecondary } = this.props
-    // if (
-    //   wfmJobs.length > 0 &&
-    //   wfmLeads.length > 0 &&
-    //   wfmClients.length > 0 &&
-    //   currentJobState !== undefined && Object.values(currentJobState).length > 0 &&
-    //   jobList && Object.values(jobList).length === 0
-    // )
-    //   this.props.collateJobsList(wfmJobs, wfmLeads, currentJobState, wfmClients, geocodes, );
 
-    moment.tz.setDefault('Pacific/Auckland')
-    moment.updateLocale('en', {
-      // workingWeekdays: [1,2,3,4,5],
-      workinghours: {
-        0: null,
-        1: ['08:30:00', '17:00:00'],
-        2: ['08:30:00', '17:00:00'],
-        3: ['08:30:00', '17:00:00'],
-        4: ['08:30:00', '17:00:00'],
-        5: ['08:30:00', '17:00:00'],
-        6: null
-      },
-      holidays: [
-        '2019-11-15',
-        '2019-12-25',
-        '2019-12-26',
-        '2020-01-01',
-        '2020-01-02',
-        '2020-02-06',
-        '2020-04-10',
-        '2020-04-13',
-        '2020-04-27',
-        '2020-06-01',
-        '2020-10-26',
-        '2020-11-13',
-        '2020-12-25',
-        '2020-12-26'
-      ]
-    })
-
-    // console.log('Asbestos Cocs Re-Rendering');
-
-    let filteredCocs = Object.keys(cocs)
+    const filteredCocs = Object.keys(cocs)
       .filter((job) => {
-        let res = true
-        if (this.props.search) {
-          let terms = this.props.search.split(' ')
-          let search = job + ' ' + cocs[job].client + ' ' + cocs[job].address
-          terms.forEach((term) => {
-            if (!search.toLowerCase().replace('ā', 'a').includes(term.toLowerCase())) res = false
-          })
-        }
-        if (this.state.searchClient !== '' && cocs[job].client !== this.state.searchClient) res = false
-        if (
-          this.state.searchStartDate !== '' &&
-          moment(cocs[job].lastModified.toDate()).isBefore(new Date(this.state.searchStartDate), 'day')
-        )
-          res = false
-        if (this.state.searchEndDate !== '' && moment(cocs[job].lastModified.toDate()).isAfter(new Date(this.state.searchEndDate), 'day'))
-          res = false
-        if (this.state.searchJobNumber !== '' && cocs[job].jobNumber.includes(this.state.searchJobNumber.toUpperCase()) === false)
-          res = false
-        if (cocs[job].deleted === true) res = false
-        return res
+        const coc = cocs[job]
+        const matchesSearch =
+          !this.props.search ||
+          this.props.search
+            .toLowerCase()
+            .split(' ')
+            .every((term) => `${job} ${coc.client} ${coc.address}`.toLowerCase().replace('ā', 'a').includes(term))
+        const matchesClient = !this.state.searchClient || coc.client === this.state.searchClient
+        const matchesStartDate =
+          !this.state.searchStartDate || !moment(coc.lastModified.toDate()).isBefore(new Date(this.state.searchStartDate), 'day')
+        const matchesEndDate =
+          !this.state.searchEndDate || !moment(coc.lastModified.toDate()).isAfter(new Date(this.state.searchEndDate), 'day')
+        const matchesJobNumber = !this.state.searchJobNumber || coc.jobNumber.includes(this.state.searchJobNumber.toUpperCase())
+
+        return matchesSearch && matchesClient && matchesStartDate && matchesEndDate && matchesJobNumber && coc.deleted !== true
       })
       .sort((aJob, bJob) => {
-        let a = cocs[aJob],
-          b = cocs[bJob]
-        let urgentA = (a.priority && a.priority > 0) || a.isClearance ? (a.priority ? a.priority : 1) : 0,
-          urgentB = (b.priority && b.priority > 0) || b.isClearance ? (b.priority ? b.priority : 1) : 0
+        const a = cocs[aJob]
+        const b = cocs[bJob]
+        const stageOrder = getCocStageOrder(a) - getCocStageOrder(b)
+        if (stageOrder !== 0) return stageOrder
 
-        // Put urgent/clearance at top, normal in the middle, issued at bottom
+        const urgentA = a.priority > 0 || a.isClearance ? a.priority || 1 : 0
+        const urgentB = b.priority > 0 || b.isClearance ? b.priority || 1 : 0
+
         if (a.versionUpToDate === b.versionUpToDate && urgentA === urgentB) {
-          if (a.versionUpToDate) return a.jobNumber.localeCompare(b.jobNumber)
-          else return 0
+          return a.versionUpToDate ? a.jobNumber.localeCompare(b.jobNumber) : 0
         }
         if (a.versionUpToDate && !b.versionUpToDate) return 1
         if (!a.versionUpToDate && b.versionUpToDate) return -1
@@ -297,38 +228,6 @@ class AsbestosLab extends React.Component {
           >
             Sample Log
           </Button>
-          {/*<Button
-            variant="outlined"
-            className={classes.marginLeftBottomSmall}
-            onClick={() => {
-              this.props.showModal({
-                modalType: ASBESTOS_LAB_STATS,
-                modalProps: {
-                  title: "Add New Chain of Custody",
-                  doc: { dates: [], personnel: [], samples: {}, deleted: false, versionUpToDate: false, mostRecentIssueSent: false, },
-                  isNew: true,
-                }
-              });
-            }}
-          >
-            Lab Stats
-          </Button>
-          <Button
-            variant="outlined"
-            className={classes.marginLeftBottomSmall}
-            onClick={() => {
-              this.props.showModal({
-                modalType: ASBESTOS_LAB_MANAGER,
-                modalProps: {
-                  title: "Add New Chain of Custody",
-                  doc: { dates: [], personnel: [], samples: {}, deleted: false, versionUpToDate: false, mostRecentIssueSent: false, },
-                  isNew: true,
-                }
-              });
-            }}
-          >
-            Lab Manager
-          </Button>*/}
         </span>
         <div className={classes.flexRow}>
           <div className={classes.searchBoxRoot}>

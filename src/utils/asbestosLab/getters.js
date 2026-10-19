@@ -415,39 +415,6 @@ export const getJobStatus = (samples, job) => {
 
 export const getStats = (samples, job) => {
   let jobID = job.uid
-  let versionUpToDate = job.versionUpToDate
-  // //console.log('Getting stats');
-  // //console.log(job);
-  let nz = moment.tz.setDefault('Pacific/Auckland')
-  moment.tz.setDefault('Pacific/Auckland')
-  moment.updateLocale('en', {
-    // workingWeekdays: [1,2,3,4,5],
-    workinghours: {
-      0: null,
-      1: ['08:30:00', '17:00:00'],
-      2: ['08:30:00', '17:00:00'],
-      3: ['08:30:00', '17:00:00'],
-      4: ['08:30:00', '17:00:00'],
-      5: ['08:30:00', '17:00:00'],
-      6: null
-    },
-    holidays: [
-      '2019-11-15',
-      '2019-12-25',
-      '2019-12-26',
-      '2020-01-01',
-      '2020-01-02',
-      '2020-02-06',
-      '2020-04-10',
-      '2020-04-13',
-      '2020-04-27',
-      '2020-06-01',
-      '2020-10-26',
-      '2020-11-13',
-      '2020-12-25',
-      '2020-12-26'
-    ]
-  })
 
   let totalSamples = 0
   let positiveSamples = 0
