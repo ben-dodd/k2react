@@ -47,13 +47,13 @@ class WhosReadModal extends React.Component {
       .then((doc) => {
         if (doc.exists)
           this.setState({
-            whosRead: doc.data().payload
+            whosRead: doc.data().payload || []
           })
       })
   }
 
   render() {
-    const { staff, modalProps, classes } = this.props
+    const { staff, classes } = this.props
     let notRead = []
     let read = []
     if (staff) {
@@ -73,18 +73,14 @@ class WhosReadModal extends React.Component {
         <DialogTitle>{'Who Has Read The Notice'}</DialogTitle>
         <DialogContent>
           <Grid container>
-            {notRead.length !== 0 && (
-              <Grid item xs={6}>
-                <div className={classNames(classes.marginBottomSmall, classes.bold)}>Has Read</div>
-                {read.length === 0 ? 'No one has read it.' : read.sort().map((name) => <div key={name}>{name}</div>)}
-              </Grid>
-            )}
-            {read.length !== 0 && (
-              <Grid item xs={6}>
-                <div className={classNames(classes.marginBottomSmall, classes.bold)}>Has Not Read</div>
-                {notRead.length === 0 ? 'Everybody has read it.' : notRead.sort().map((name) => <div key={name}>{name}</div>)}
-              </Grid>
-            )}
+            <Grid item xs={6}>
+              <div className={classNames(classes.marginBottomSmall, classes.bold)}>Has Read</div>
+              {read.length === 0 ? 'No one has read it.' : read.sort().map((name) => <div key={name}>{name}</div>)}
+            </Grid>
+            <Grid item xs={6}>
+              <div className={classNames(classes.marginBottomSmall, classes.bold)}>Has Not Read</div>
+              {notRead.length === 0 ? 'Everybody has read it.' : notRead.sort().map((name) => <div key={name}>{name}</div>)}
+            </Grid>
           </Grid>
         </DialogContent>
         <DialogActions>

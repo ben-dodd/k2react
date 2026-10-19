@@ -90,28 +90,24 @@ class Noticeboard extends React.PureComponent {
     // console.log(noticeReads);
     const unslicedNotices = this.props.notices.filter((notice) => {
       // console.log(notice.uid);
-      if (
-        this.props.me.favnotices &&
-        this.props.me.favnotices.includes(notice.uid) &&
-        (this.props.category === 'fav' || this.props.category === '' || this.props.category === null)
-      ) {
-        return true
-      }
+      const isFavorite = this.props.me.favnotices && this.props.me.favnotices.includes(notice.uid)
+      const isRead = noticeReads && noticeReads.includes(notice.uid)
+      let categoryMatches = true
+      if (this.props.category === 'fav') categoryMatches = isFavorite
+      else if (this.props.category === 'imp') categoryMatches = notice.important
+      else if (this.props.category) categoryMatches = notice.category === this.props.category
+
+      if (!categoryMatches) return false
+      if (notice.auth !== undefined && this.props.me.auth && this.props.me.auth[notice.auth] === false) return false
+      if (this.props.me.deletednotices && this.props.me.deletednotices.includes(notice.uid)) return false
       if (
         this.props.me.settings &&
         this.props.me.settings.showReadNotices !== undefined &&
         !this.props.me.settings.showReadNotices &&
-        noticeReads &&
-        noticeReads.includes(notice.uid)
+        isRead &&
+        !isFavorite
       )
         return false
-      if (notice.auth !== undefined && this.props.me.auth && this.props.me.auth[notice.auth] === false) {
-        return false
-      }
-      if (this.props.me.deletednotices && this.props.me.deletednotices.includes(notice.uid)) {
-        return false
-      }
-      if (this.props.category === 'imp' && notice.important) return true
       if (this.props.search) {
         let search = [notice.categorydesc, notice.text, notice.author]
         if (notice.category === 'has') search = search.concat([notice.incidentdesc, notice.incidentno, notice.incidentstaff, notice.job])
@@ -127,11 +123,8 @@ class Noticeboard extends React.PureComponent {
           if (search.find((tag) => tag && tag.toLowerCase().includes(term)) === undefined) res = false
         })
         return res
-      } else if (this.props.category) {
-        return notice.category === this.props.category
-      } else {
-        return true
       }
+      return true
     })
     const notices = unslicedNotices.slice(0, this.state.noticeLimit)
     // console.log('Re-rendering Noticeboard');
@@ -187,29 +180,6 @@ class Noticeboard extends React.PureComponent {
           }
           label='Show Read Notices'
         />
-
-        {/*<Dropzone onDrop={acceptedFiles => {
-          acceptedFiles.forEach(f => {
-            const reader = new FileReader();
-            reader.onload = () => {
-            // Do whatever you want with the file contents
-              let noticeRead = JSON.parse(reader.result).payload;
-
-              stateRef.doc("noticereads").collection("users").doc(f.name.slice(0, -5)).set({payload: Object.values(noticeRead).filter(e => e.value !== undefined).map(e => e.value) });
-              console.log(noticeRead);
-            }
-            reader.readAsText(f);
-          });
-        }}>
-          {({getRootProps, getInputProps}) => (
-            <section>
-              <div {...getRootProps()}>
-                <input {...getInputProps()} />
-                <p>Drag 'n' drop some files here, or click to select files</p>
-              </div>
-            </section>
-          )}
-        </Dropzone>*/}
 
         <Grid container spacing={1}>
           {this.props.categories.map((cat) => {

@@ -26,12 +26,12 @@ function CommentListItem(props) {
         {props.edit && (
           <div className={classes.flexRow}>
             <Tooltip title={'Edit Comment'}>
-              <IconButton aira-label='Edit comment' onClick={props.onEditComment}>
+              <IconButton aria-label='Edit comment' onClick={props.onEditComment}>
                 <EditIcon color='action' />
               </IconButton>
             </Tooltip>
             <Tooltip title={'Delete Comment'}>
-              <IconButton aira-label='Delete comment' onClick={props.onDeleteComment}>
+              <IconButton aria-label='Delete comment' onClick={props.onDeleteComment}>
                 <DiscardIcon color='action' />
               </IconButton>
             </Tooltip>

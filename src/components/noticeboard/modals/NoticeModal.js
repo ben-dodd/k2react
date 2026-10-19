@@ -57,7 +57,7 @@ class NoticeModal extends React.Component {
   render() {
     const { modalProps, doc, classes, categories, questions } = this.props
     return (
-      <Dialog open={this.props.modalType === NOTICES} onClose={() => this.props.hideModal}>
+      <Dialog open={this.props.modalType === NOTICES} onClose={this.props.hideModal}>
         <DialogTitle>{modalProps.title ? modalProps.title : 'Add New Notice'}</DialogTitle>
         <DialogContent>
           <form>

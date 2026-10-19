@@ -26,6 +26,9 @@ import ReportIcon from '@material-ui/icons/ImportContacts'
 import HealthIcon from '@material-ui/icons/LocalHospital'
 import GeneralIcon from '@material-ui/icons/Note'
 import ClientIcon from '@material-ui/icons/RecordVoiceOver'
+import AnnouncementIcon from '@material-ui/icons/Announcement'
+import BuildIcon from '@material-ui/icons/Build'
+import ComputerIcon from '@material-ui/icons/Computer'
 import { fetchNotices, readNotice, removeNoticeReads } from 'actions/local'
 import { showModal } from 'actions/modal'
 import moment from 'moment'
@@ -35,7 +38,6 @@ import { COMMENT, NOTICES, WHOS_READ } from 'constants/modal-types'
 
 const mapStateToProps = (state) => {
   return {
-    staff: state.local.staff,
     me: state.local.me,
     noticeReads: state.local.noticeReads
   }
@@ -48,11 +50,14 @@ const mapDispatchToProps = (dispatch) => {
   }
 }
 
-const generalIcon = <GeneralIcon style={{ color: '6fa1b6', fontSize: 40 }} />
+const generalIcon = <GeneralIcon style={{ color: '#6fa1b6', fontSize: 40 }} />
 const healthIcon = <HealthIcon style={{ color: 'red', fontSize: 40 }} />
 const clientIcon = <ClientIcon style={{ color: '#6fa1b6', fontSize: 40 }} />
 const reportIcon = <ReportIcon style={{ color: '#6fa1b6', fontSize: 40 }} />
 const jobLeadsIcon = <JobLeadsIcon style={{ color: '#6fa1b6', fontSize: 40 }} />
+const announcementIcon = <AnnouncementIcon style={{ color: '#6fa1b6', fontSize: 40 }} />
+const equipmentIcon = <BuildIcon style={{ color: '#6fa1b6', fontSize: 40 }} />
+const myK2Icon = <ComputerIcon style={{ color: '#6fa1b6', fontSize: 40 }} />
 const asbestosIcon = <Avatar style={{ backgroundColor: '#7d6d26', color: 'white' }}>A</Avatar>
 const methIcon = <Avatar style={{ backgroundColor: '#ff0065', color: 'white' }}>M</Avatar>
 const occIcon = <Avatar style={{ backgroundColor: '#a2539c', color: 'white' }}>O</Avatar>
@@ -60,43 +65,87 @@ const bioIcon = <Avatar style={{ backgroundColor: '#87cc14', color: 'white' }}>B
 const noiseIcon = <Avatar style={{ backgroundColor: '#995446', color: 'white' }}>N</Avatar>
 const stackIcon = <Avatar style={{ backgroundColor: '#e33714', color: 'white' }}>S</Avatar>
 
-class NoticeCard extends React.Component {
-  // static whyDidYouRender = true;
+const categoryIcons = {
+  gen: announcementIcon,
+  myk2: myK2Icon,
+  eq: equipmentIcon,
+  has: healthIcon,
+  client: clientIcon,
+  reports: reportIcon,
+  leads: jobLeadsIcon,
+  jqfasb: asbestosIcon,
+  jqfmeth: methIcon,
+  jqfocc: occIcon,
+  jqfbio: bioIcon,
+  jqfnoise: noiseIcon,
+  jqfstack: stackIcon
+}
 
-  shouldComponentUpdate(nextProps) {
-    if (
-      this.props.notice == nextProps.notice &&
-      this.props.me.favnotices &&
-      this.props.me.favnotices.includes(this.props.notice.uid) == nextProps.me.favnotices.includes(nextProps.notice.uid) &&
-      this.props.noticeReads &&
-      nextProps.noticeReads &&
-      this.props.noticeReads.includes(this.props.notice.uid) == nextProps.noticeReads.includes(nextProps.notice.uid)
-    )
-      return false
-    return true
-  }
-
+class NoticeCard extends React.PureComponent {
   render() {
-    // console.log('Noticecard Re-rendering ' + this.props.notice.categorydesc);
-    const { classes, notice, staff, me, noticeReads } = this.props
+    const { classes, notice, me, noticeReads } = this.props
+    const categoryDescription = (notice.categorydesc || '').toLowerCase()
+    const avatar = categoryDescription.includes('myk2')
+      ? myK2Icon
+      : categoryDescription.includes('equipment')
+        ? equipmentIcon
+        : categoryIcons[notice.category] || generalIcon
 
-    let avatar = generalIcon
-    if (notice.category === 'has') avatar = healthIcon
-    else if (notice.category === 'client') avatar = clientIcon
-    else if (notice.category === 'reports') avatar = reportIcon
-    else if (notice.category === 'leads') avatar = jobLeadsIcon
-    else if (notice.category === 'jqfasb') avatar = asbestosIcon
-    else if (notice.category === 'jqfmeth') avatar = methIcon
-    else if (notice.category === 'occjqf') avatar = occIcon
-    else if (notice.category === 'jqfbio') avatar = bioIcon
-    else if (notice.category === 'jqfnoise') avatar = noiseIcon
-    else if (notice.category === 'jqfstack') avatar = stackIcon
-
-    const fav = this.props.me.favnotices && this.props.me.favnotices.includes(notice.uid)
+    const fav = me.favnotices && me.favnotices.includes(notice.uid)
     const read = noticeReads && noticeReads.includes(notice.uid)
     const edit = me.uid === notice.authorUid || me.auth['Admin'] || me.name === notice.author
+    const currentUid = auth.currentUser.uid
+    const comments = Object.values(notice.comments || {})
+    const incidentDetails = [
+      ['Incident No.:', notice.incidentno],
+      ['Job:', notice.job],
+      ['Staff Involved:', notice.incidentstaff],
+      ['Incident Desc.:', notice.incidentdesc],
+      ['Learnings:', notice.text]
+    ].filter(([, value]) => value)
+    const actions = [
+      {
+        title: 'Pin Notice',
+        ariaLabel: 'Pin notice',
+        onClick: this.onFavNotice,
+        icon: <PinIcon color={fav ? 'secondary' : 'action'} />
+      },
+      {
+        title: 'Mark As Read',
+        ariaLabel: 'Mark as read',
+        onClick: this.onReadNotice,
+        icon: <ReadIcon color={read ? 'secondary' : 'action'} />
+      },
+      {
+        title: 'Add Comment',
+        ariaLabel: 'Add comment',
+        onClick: this.onAddComment,
+        icon: <CommentIcon />
+      },
+      {
+        title: 'Check who has read',
+        ariaLabel: 'Check who has read',
+        onClick: this.onCheckRead,
+        icon: <WhosReadIcon />
+      }
+    ]
+    if (edit) {
+      actions.push(
+        {
+          title: 'Edit Notice',
+          ariaLabel: 'Edit notice',
+          onClick: this.onEditNotice,
+          icon: <EditIcon color='action' />
+        },
+        {
+          title: 'Delete Notice',
+          ariaLabel: 'Discard notice',
+          onClick: this.onDeleteNotice,
+          icon: <DiscardIcon color='action' />
+        }
+      )
+    }
 
-    console.log('RE-RENDER')
     return (
       <Grow in={true} style={{ transformOrigin: '0 0 0' }} timeout={1000}>
         <Card className={classes.noticeCard}>
@@ -121,36 +170,12 @@ class NoticeCard extends React.Component {
             <div className={classes.details} color='textSecondary'>
               {notice.category === 'has' ? (
                 <div>
-                  {notice.incidentno && (
-                    <div>
-                      <b>Incident No.: </b>
-                      {notice.incidentno}
+                  {incidentDetails.map(([label, value]) => (
+                    <div key={label}>
+                      <b>{label} </b>
+                      {value}
                     </div>
-                  )}
-                  {notice.job && (
-                    <div>
-                      <b>Job: </b>
-                      {notice.job}
-                    </div>
-                  )}
-                  {notice.incidentstaff && (
-                    <div>
-                      <b>Staff Involved: </b>
-                      {notice.incidentstaff}
-                    </div>
-                  )}
-                  {notice.incidentdesc && (
-                    <div>
-                      <b>Incident Desc.: </b>
-                      {notice.incidentdesc}
-                    </div>
-                  )}
-                  {notice.text && (
-                    <div>
-                      <b>Learnings: </b>
-                      {notice.text}
-                    </div>
-                  )}
+                  ))}
                 </div>
               ) : (
                 <Linkify>
@@ -160,17 +185,17 @@ class NoticeCard extends React.Component {
               )}
             </div>
             <br />
-            {notice.comments && Object.values(notice.comments).length > 0 && (
+            {comments.length > 0 && (
               <div>
                 <hr />
                 <div>
-                  {Object.values(notice.comments).map((comment) => (
+                  {comments.map((comment, index) => (
                     <CommentListItem
-                      key={comment.text}
+                      key={comment.uid || index}
                       comment={comment}
                       edit={
-                        notice.authorUid === auth.currentUser.uid ||
-                        comment.author.uid === auth.currentUser.uid ||
+                        notice.authorUid === currentUid ||
+                        comment.author.uid === currentUid ||
                         notice.author === me.name ||
                         me.auth['Admin']
                       }
@@ -185,40 +210,13 @@ class NoticeCard extends React.Component {
           </CardContent>
           <div className={classes.flexColumn}>
             <CardActions className={classes.flexRowLeftAlignEllipsis}>
-              <Tooltip title={'Pin Notice'}>
-                <IconButton aira-label='Pin notice' onClick={this.onFavNotice}>
-                  <PinIcon color={fav ? 'secondary' : 'action'} />
-                </IconButton>
-              </Tooltip>
-              <Tooltip title={'Mark As Read'}>
-                <IconButton aira-label='Mark as read' onClick={this.onReadNotice}>
-                  <ReadIcon color={read ? 'secondary' : 'action'} />
-                </IconButton>
-              </Tooltip>
-              <Tooltip title={'Add Comment'}>
-                <IconButton aira-label='Add comment' onClick={this.onAddComment}>
-                  <CommentIcon />
-                </IconButton>
-              </Tooltip>
-              <Tooltip title={'Check who has read'}>
-                <IconButton aira-label='Check who has read' onClick={this.onCheckRead}>
-                  <WhosReadIcon />
-                </IconButton>
-              </Tooltip>
-              {edit && (
-                <span>
-                  <Tooltip title={'Edit Notice'}>
-                    <IconButton aira-label='Edit notice' onClick={this.onEditNotice}>
-                      <EditIcon color='action' />
-                    </IconButton>
-                  </Tooltip>
-                  <Tooltip title={'Delete Notice'}>
-                    <IconButton aira-label='Discard notice' onClick={this.onDeleteNotice}>
-                      <DiscardIcon color='action' />
-                    </IconButton>
-                  </Tooltip>
-                </span>
-              )}
+              {actions.map((action) => (
+                <Tooltip title={action.title} key={action.title}>
+                  <IconButton aria-label={action.ariaLabel} onClick={action.onClick}>
+                    {action.icon}
+                  </IconButton>
+                </Tooltip>
+              ))}
             </CardActions>
           </div>
         </Card>
@@ -304,10 +302,10 @@ class NoticeCard extends React.Component {
 
   onDeleteComment = (comment) => {
     const { notice } = this.props
-    let comments = notice.comments
-    delete notice.comments[comment.uid]
+    const comments = { ...(notice.comments || {}) }
+    delete comments[comment.uid]
 
-    noticesRef.doc(notice.uid).update({ comments: comments })
+    noticesRef.doc(notice.uid).update({ comments })
     this.props.fetchNotices(true)
   }
 

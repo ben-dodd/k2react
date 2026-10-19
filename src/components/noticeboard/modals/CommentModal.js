@@ -51,9 +51,11 @@ const mapDispatchToProps = (dispatch) => {
 class CommentModal extends React.Component {
   render() {
     const { modalProps, doc, classes } = this.props
+    const comment = doc && doc.comment
+    const canSubmit = Boolean(comment && (comment.uid || (comment.text && comment.text.trim())))
 
     return (
-      <Dialog open={this.props.modalType === COMMENT} onClose={() => this.props.hideModal}>
+      <Dialog open={this.props.modalType === COMMENT} onClose={this.props.hideModal}>
         <DialogTitle>{modalProps.title ? modalProps.title : 'Add New Comment'}</DialogTitle>
         <DialogContent>
           <TextField
@@ -86,47 +88,40 @@ class CommentModal extends React.Component {
             </Button>
           ) : (
             <Button
+              disabled={!canSubmit}
               onClick={() => {
-                let comment = doc.comment
-                let newComment = comment && !comment.uid
-                if (comment && !comment.uid && comment.text && comment.text !== '') {
-                  comment.uid = moment().format('x')
-                }
-                let newDoc = {}
-                let comments = doc.notice.comments
-                if ((!comment.text || comment.text === '') && comment.uid) {
-                  //console.log(comments);
-                  delete comments[comment.uid]
-                  newDoc = {
-                    ...doc.notice,
-                    comments
-                  }
-                } else {
-                  if (!comments) {
-                    comments = { [comment.uid]: comment }
-                  } else {
-                    comments = {
-                      ...comments,
-                      [comment.uid]: comment
-                    }
-                  }
-
-                  let message = {
-                    text: `${this.props.me.name} has ${newComment ? 'added a new' : 'edited a'} comment.`
-                  }
-                  sendSlackMessage(message, true)
-
-                  // Reset all staff read if a new or edited comment
-                  newDoc = {
-                    ...doc.notice,
-                    comments
-                  }
-                  removeNoticeReads(doc.notice, this.props.noticeReads)
+                const updatedComment = { ...doc.comment }
+                const comments = { ...(doc.notice.comments || {}) }
+                if (!updatedComment.text || !updatedComment.text.trim()) {
+                  if (!updatedComment.uid) return
+                  delete comments[updatedComment.uid]
+                  this.props.handleModalSubmit({
+                    doc: {
+                      ...doc.notice,
+                      comments
+                    },
+                    pathRef: noticesRef
+                  })
+                  this.props.fetchNotices(true)
+                  return
                 }
 
-                //console.log(newDoc);
+                const isNewComment = !updatedComment.uid
+                if (isNewComment) updatedComment.uid = moment().format('x')
+                comments[updatedComment.uid] = updatedComment
+
+                sendSlackMessage(
+                  {
+                    text: `${this.props.me.name} has ${isNewComment ? 'added a new' : 'edited a'} comment.`
+                  },
+                  true
+                )
+                removeNoticeReads(doc.notice, this.props.noticeReads)
                 this.props.handleModalSubmit({
-                  doc: newDoc,
+                  doc: {
+                    ...doc.notice,
+                    comments
+                  },
                   pathRef: noticesRef
                 })
                 this.props.fetchNotices(true)
