@@ -67,7 +67,24 @@ class UserDetails extends React.Component {
       isLoading: true,
       edited: false
     }
-    // this.onEditUser = _.debounce(this.onEditUser, 300);
+    this.emailSignature = React.createRef()
+  }
+
+  copyEmailSignature = () => {
+    const selection = window.getSelection()
+    if (!this.emailSignature.current || !selection) {
+      window.alert('Unable to select the email signature for copying.')
+      return
+    }
+
+    const range = document.createRange()
+    range.selectNodeContents(this.emailSignature.current)
+    selection.removeAllRanges()
+    selection.addRange(range)
+    const copied = document.execCommand('copy')
+    selection.removeAllRanges()
+
+    if (!copied) window.alert('Unable to copy the email signature. Please select and copy it manually.')
   }
 
   handleTabChange = (event, value) => {
@@ -322,19 +339,10 @@ class UserDetails extends React.Component {
                       />
                     </div>
                     <div className={classes.subHeading}>Email Signature</div>
-                    {/* <div>{Parser(getEmailSignature(user))}</div> */}
-                    <div>{getEmailSignature(user)}</div>
-                    {/*<div>
-                      <Button
-                        variant="outlined"
-                        className={classes.marginBottomSmall}
-                        onClick={e => {
-                          this.emailSig.select();
-                          document.execCommand('copy');
-                          e.target.focus();
-                        }}
-                      >Copy To Clipboard</Button>
-                    </div>*/}
+                    <div ref={this.emailSignature} dangerouslySetInnerHTML={{ __html: getEmailSignature(user) }} />
+                    <Button variant='outlined' className={classes.marginBottomSmall} onClick={this.copyEmailSignature}>
+                      Copy To Clipboard
+                    </Button>
                   </Grid>
                 </Grid>
               )}

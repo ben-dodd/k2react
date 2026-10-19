@@ -704,6 +704,16 @@ export const clearLog = () => (dispatch) => {
   })
 }
 
+const htmlEntities = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;'
+}
+
+const escapeHtml = (value) => String(value == null ? '' : value).replace(/[&<>"']/g, (character) => htmlEntities[character])
+
 export const getEmailSignature = (user) => {
   let officePhone = '+64 3 384 8966'
   if (user.office === 'Auckland' || user.office === 'Hamilton') officePhone = '+64 9 275 1261'
@@ -731,40 +741,30 @@ export const getEmailSignature = (user) => {
       </span>
     </td>
   </tr>`
-  else
+  else {
+    const officeAddress = Object.prototype.hasOwnProperty.call(addresses, user.office) ? addresses[user.office] : ''
     address = `<tr>
     <td colspan=3 style='vertical-align: top; white-space: nowrap'>
       <span style='color: #000; font-family: Calibri, Arial, Sans Serif; font-size: small'>
-          ${addresses[user.office]}
+          ${officeAddress}
       </span>
     </td>
     <td colspan=2 style='vertical-align: top; white-space: nowrap'>
       <span>${logo}</span>
     </td>
   </tr>`
-  let addressChristchurch = `<tr>
-    <td colspan=3 style='vertical-align: top; white-space: nowrap'>
-      <span style='color: #000; font-family: Calibri, Arial, Sans Serif; font-size: small'>
-          PO Box 28147,<br /> Beckenham,<br /><b>Christchurch</b> 8242
-      </span>
-    </td>
-    <td colspan=2 style='vertical-align: top; white-space: nowrap'>
-      <span style='color: #000; font-family: Calibri, Arial, Sans Serif; font-size: small'>
-          Unit 24,<br />105 Bamford Street,<br />Woolston, <b>Christchurch</b><br/>${logo}
-      </span>
-    </td>
-  </tr>`
+  }
 
   return `<table border=0 cellspacing=0 cellpadding=0 style='border-collapse:collapse' width=300 bgcolor="#FFF">
         <tr>
-          <td width=15% style='vertical-align: center'>
+          <td width=15% style='vertical-align: center; white-space: nowrap; padding-right: 20px'>
             <img width='50px' height='50px' src="https://www.k2.co.nz/wp-content/uploads/2017/12/Logo-flat-icon.png" alt="K2">
           </td>
           <td colspan=4 style='vertical-align: top; white-space: nowrap'>
-            <span style='color: #006D44; font-family: Calibri, Arial, Sans Serif; font-size: medium; font-weight: bold'>${
+            <span style='color: #006D44; font-family: Calibri, Arial, Sans Serif; font-size: medium; font-weight: bold'>${escapeHtml(
               user.name
-            }</span><br />
-            <span style='color: #000; font-family: Calibri, Arial, Sans Serif; font-size: small'><i>${user.jobdescription}</i><br />
+            )}</span><br />
+            <span style='color: #000; font-family: Calibri, Arial, Sans Serif; font-size: small'><i>${escapeHtml(user.jobdescription)}</i><br />
             <b>K2 Environmental Ltd</b></span>
           </td>
         </tr>
@@ -779,16 +779,14 @@ export const getEmailSignature = (user) => {
             <span style='color: #000; font-family: Calibri, Arial, Sans Serif; font-size: small'>${officePhone}</span><br />
             <span style='color: #FF2D00; font-family: Calibri, Arial, Sans Serif; font-weight: bold; font-size: small'>E</span>
             <span style='color: #000; font-family: Calibri, Arial, Sans Serif; font-size: small'>
-              <a href="mailto:${
-                user.email
-              }" onMouseOver="this.style.color='#FF2D00'" onMouseOut="this.style.color='#D32500'" style="color:#FFA28E; ">${user.email}</a>
+              <a href="mailto:${escapeHtml(user.email)}" onMouseOver="this.style.color='#FF2D00'" onMouseOut="this.style.color='#D32500'" style="color:#FFA28E; ">${escapeHtml(user.email)}</a>
             </span><br />
           </td>
           <td colspan=2 style='vertical-align: bottom; white-space: nowrap'>
             ${
               user.workphone &&
               `<span style='color: #FF2D00; font-family: Calibri, Arial, Sans Serif; font-weight: bold; font-size: small'>M</span>
-            <span style='color: #000; font-family: Calibri, Arial, Sans Serif; font-size: small'>${user.workphone}</span><br />`
+            <span style='color: #000; font-family: Calibri, Arial, Sans Serif; font-size: small'>${escapeHtml(user.workphone)}</span><br />`
             }
             <span style='color: #FF2D00; font-family: Calibri, Arial, Sans Serif; font-weight: bold; font-size: small'>W</span>
             <span style='color: #000; font-family: Calibri, Arial, Sans Serif; font-size: small'>
