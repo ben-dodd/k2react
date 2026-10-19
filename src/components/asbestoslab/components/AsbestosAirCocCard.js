@@ -11,7 +11,15 @@ import React from 'react'
 import { CSVLink } from 'react-csv'
 import { connect } from 'react-redux'
 import { deleteCoc } from 'utils/asbestosLab/coc'
-import { getJobStatus, getSampleData, getSubsampleData } from 'utils/asbestosLab/getters'
+import {
+  formatCocHeaderDuration,
+  getCocHeaderStatus,
+  getCocHeaderDuration,
+  getCocHeaderClockColor,
+  getCocProgressStage,
+  getSampleData,
+  getSubsampleData
+} from 'utils/asbestosLab/getters'
 import { printCocBulk, printLabReport } from 'utils/asbestosLab/issue'
 import { logSample } from 'utils/asbestosLab/sampleEdit'
 import { verifySamples } from 'utils/asbestosLab/verify'
@@ -32,6 +40,7 @@ import Tooltip from '@material-ui/core/Tooltip'
 
 import AirIcon from '@material-ui/icons/AcUnit'
 import VerifyIcon from '@material-ui/icons/CheckCircleOutline'
+import ClockIcon from '@material-ui/icons/AccessTime'
 import StartAnalysisIcon from '@material-ui/icons/Colorize'
 import EditIcon from '@material-ui/icons/Edit'
 import ExpandMore from '@material-ui/icons/ExpandMore'
@@ -66,7 +75,7 @@ const mapDispatchToProps = (dispatch) => {
   return {
     fetchCocs: () => dispatch(fetchCocs()),
     showModal: (modal) => dispatch(showModal(modal)),
-    fetchSamples: (cocUid, jobNumber) => dispatch(fetchSamples(cocUid, jobNumber)),
+    fetchSamples: (cocUid) => dispatch(fetchSamples(cocUid)),
     getDetailedWFMJob: (info) => dispatch(getDetailedWFMJob(info)),
     logSample: (coc, sample, cocStats) => dispatch(logSample(coc, sample, cocStats)),
     setSessionID: (session) => dispatch(setSessionID(session)),
@@ -78,17 +87,31 @@ const mapDispatchToProps = (dispatch) => {
 
 class AsbestosAirCocCard extends React.Component {
   // static whyDidYouRender = true;
-  state = { cocAnchorEl: null }
+  state = { cocAnchorEl: null, headerTime: Date.now() }
 
   UNSAFE_componentWillMount = () => {
     let uid = `${this.props.job}-${this.props.me.name}-${moment().format('x')}`
     this.props.setSessionID(uid.replace(/[.:/,\s]/g, '_'))
   }
 
+  componentDidMount() {
+    const job = this.props.cocs[this.props.job]
+    if (job) this.getSamples(true, job.uid)
+    this.headerTimer = setInterval(() => this.setState({ headerTime: Date.now() }), 60000)
+  }
+
+  componentWillUnmount() {
+    clearInterval(this.headerTimer)
+    if (this.samplesUnsubscribe) this.samplesUnsubscribe()
+  }
+
   shouldComponentUpdate(nextProps, nextState) {
     if (!nextProps.cocs[nextProps.job]) return true // COC has been deleted
-    if (this.props.modalType === ASBESTOS_SAMPLE_EDIT) return false // Edit modal is open
-    if (this.props.modalType === ASBESTOS_COC_EDIT) return false // COC modal is open
+    if (this.props.modalType === ASBESTOS_SAMPLE_EDIT && nextProps.modalType === ASBESTOS_SAMPLE_EDIT) return false // Edit modal is open
+    if (this.props.modalType === ASBESTOS_COC_EDIT && nextProps.modalType === ASBESTOS_COC_EDIT) return false // COC modal is open
+    if (nextState.headerTime !== this.state.headerTime) return true
+    if (nextProps.samples[nextProps.job] !== this.props.samples[this.props.job]) return true
+    if (nextProps.cocs[nextProps.job] !== this.props.cocs[this.props.job]) return true
     // if (nextProps.doNotRender) return false;
     // console.log(nextProps.expanded !== nextProps.job && this.props.expanded !== nextProps.job);
     if (nextProps.expanded !== nextProps.job && this.props.expanded !== nextProps.job) return false // List is not expanded (hidden)
@@ -116,9 +139,9 @@ class AsbestosAirCocCard extends React.Component {
     return false
   }
 
-  getSamples = (expanded, cocUid, jobNumber) => {
-    if (expanded && cocUid) {
-      this.props.fetchSamples(cocUid, jobNumber)
+  getSamples = (expanded, cocUid) => {
+    if (expanded && cocUid && !this.samplesUnsubscribe) {
+      this.samplesUnsubscribe = this.props.fetchSamples(cocUid)
     }
   }
 
@@ -151,29 +174,65 @@ class AsbestosAirCocCard extends React.Component {
 
     let coc = JSON.stringify(printCocBulk(job, filteredSamples, this.props.me, this.props.staff))
     // console.log(coc);
-    let jobStatus = getJobStatus(filteredSamples, job)
-    if (job.status && jobStatus === 'No Samples') jobStatus = job.status
+    const jobStatus = getCocHeaderStatus(filteredSamples, job)
+    const headerDuration = getCocHeaderDuration(filteredSamples, job)
+    const headerClockColor = getCocHeaderClockColor(headerDuration)
+    const headerProgress = getCocProgressStage(filteredSamples, job)
     return (
       <ExpansionPanel
         expanded={this.props.expanded === job.uid}
         className={classes.fullWidth}
         onChange={(event, ex) => {
-          if (!samples[this.props.job]) this.getSamples(ex, job.uid, job.jobNumber)
+          if (!samples[this.props.job]) this.getSamples(ex, job.uid)
           this.props.setAsbestosLabExpanded(ex ? job.uid : null)
         }}
       >
         <ExpansionPanelSummary expandIcon={<ExpandMore />}>
-          <div>
-            <span className={classes.boldSmallText}>{job.jobNumber}</span>
-            <span>
-              {job.client} ({job.address})
-            </span>
-            <AirIcon color='action' className={classes.marginLeftSmall} />
-            {(job.priority === 1 || job.isClearance) && !job.versionUpToDate && (
-              <UrgentIcon color='secondary' className={classes.marginLeftSmall} />
-            )}
-            {job.versionUpToDate && <VerifyIcon color='primary' className={classes.marginLeftSmall} />}
-            {jobStatus && <span className={classes.boldSmallText}>{jobStatus ? jobStatus : ''}</span>}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
+            <div>
+              <span className={classes.boldSmallText}>{job.jobNumber}</span>
+              <span>
+                {job.client} ({job.address})
+              </span>
+              {jobStatus && (
+                <span className={classes.boldSmallText} style={{ marginLeft: 8 }}>
+                  {jobStatus}
+                </span>
+              )}
+              <AirIcon color='action' className={classes.marginLeftSmall} />
+              {(job.priority === 1 || job.isClearance) && !job.versionUpToDate && (
+                <UrgentIcon color='secondary' className={classes.marginLeftSmall} />
+              )}
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', marginLeft: 16, whiteSpace: 'nowrap' }}>
+              {job.versionUpToDate ? (
+                <VerifyIcon color='primary' className={classes.marginLeftSmall} />
+              ) : (
+                <ClockIcon style={{ color: headerClockColor, marginLeft: 8 }} />
+              )}
+              {headerDuration !== null && (
+                <span style={{ marginLeft: 8 }}>{formatCocHeaderDuration(headerDuration)}</span>
+              )}
+              <span
+                role='img'
+                aria-label={`COC progress: ${headerProgress} of 5 stages complete`}
+                title={`COC progress: ${['In transit', 'Received', 'Analysis started', 'Analysis partially complete', 'Analysis complete', 'Issued'][headerProgress]}`}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 4, marginLeft: 8 }}
+              >
+                {[0, 1, 2, 3, 4].map((light) => (
+                  <span
+                    key={light}
+                    style={{
+                      width: 10,
+                      height: 10,
+                      borderRadius: '50%',
+                      backgroundColor: light < headerProgress ? '#2e7d32' : '#bdbdbd',
+                      boxShadow: light < headerProgress ? '0 0 3px #2e7d32' : 'none'
+                    }}
+                  />
+                ))}
+              </span>
+            </div>
           </div>
         </ExpansionPanelSummary>
         <ExpansionPanelDetails>

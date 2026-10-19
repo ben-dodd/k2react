@@ -60,11 +60,12 @@ export default function asbestosLabReducer(state = asbestosLabInit, action) {
           ...action.payload
         }
       }
-    case DELETE_COC:
+    case DELETE_COC: {
       const newCocs = state.cocs
       delete newCocs[action.payload]
       //console.log(newCocs);
       return { ...state, cocs: { ...state.cocs } }
+    }
     case GET_ASBESTOS_ANALYSIS_LOGS:
       if (action.update) stateRef.doc('asbestosAnalysisLogs').set(action.payload)
       return {

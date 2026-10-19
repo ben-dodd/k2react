@@ -1,4 +1,4 @@
-import { dateOf, milliToDHM } from 'actions/helpers'
+import { dateOf } from 'actions/helpers'
 import { cocsRef } from 'config/firebase'
 import moment from 'moment'
 import { getAllConfirmResult, getBasicResult, writeShorthandResult, writeSoilDetails } from './helpers'
@@ -326,8 +326,75 @@ export const getSampleStatus = (sample) => {
   return status
 }
 
+const MINUTE_MS = 60000
+
+const average = (values) => (values.length > 0 ? values.reduce((total, value) => total + value, 0) / values.length : null)
+
+const getCocSamples = (samples, job) =>
+  Object.values(samples || {}).filter((sample) => sample.cocUid === job.uid && !sample.deleted)
+
+export const getCocHeaderDuration = (samples, job) => {
+  const cocSamples = getCocSamples(samples, job)
+
+  if (job.versionUpToDate) {
+    const averageBusinessTime = Number(job.stats && job.stats.averageTurnaroundBusinessTime)
+    if (Number.isFinite(averageBusinessTime) && averageBusinessTime > 0) return averageBusinessTime
+
+    const turnaroundTimes = cocSamples
+      .filter((sample) => sample.receivedDate && sample.verifyDate)
+      .map((sample) => moment(dateOf(sample.verifyDate)).workingDiff(moment(dateOf(sample.receivedDate))))
+      .filter(Number.isFinite)
+    return average(turnaroundTimes)
+  }
+  const receivedDates = cocSamples
+    .filter((sample) => sample.receivedByLab)
+    .map((sample) => sample.receivedDate)
+    .filter(Boolean)
+    .map((receivedDate) => dateOf(receivedDate).getTime())
+    .filter(Number.isFinite)
+
+  if (receivedDates.length === 0) return null
+  return Math.max(0, moment().workingDiff(moment(Math.max(...receivedDates))))
+}
+
+export const formatCocHeaderDuration = (duration) => {
+  const totalBusinessMinutes = Math.floor(Math.max(0, duration) / MINUTE_MS)
+  const hours = Math.floor(totalBusinessMinutes / 60)
+  const minutes = totalBusinessMinutes % 60
+  return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`
+}
+
+export const getCocHeaderClockColor = (duration) => {
+  if (duration > 48 * 60 * MINUTE_MS) return 'red'
+  if (duration > 24 * 60 * MINUTE_MS) return '#f57c00'
+  return 'inherit'
+}
+
+export const getCocHeaderDurationColor = getCocHeaderClockColor
+export const getCOCHeaderDurationColor = getCocHeaderClockColor
+
+const formatSampleCount = (count, total) => {
+  const countLabel = count === 1 ? 'Sample' : 'Samples'
+  return count === total ? `${count} ${countLabel}` : `${count}/${total} Samples`
+}
+
+export const getCocProgressStage = (samples, job) => {
+  if (job.versionUpToDate) return 5
+
+  const cocSamples = getCocSamples(samples, job)
+  if (cocSamples.length === 0) return 0
+
+  const numberReceived = cocSamples.filter((sample) => sample.receivedByLab).length
+  if (numberReceived === 0) return 0
+
+  const numberResults = cocSamples.filter((sample) => getBasicResult(sample) !== 'none').length
+  if (numberResults === cocSamples.length) return 4
+  if (numberResults > 0) return 3
+
+  return cocSamples.some((sample) => sample.analysisStarted) ? 2 : 1
+}
+
 export const getJobStatus = (samples, job) => {
-  let jobID = job.uid
   let versionUpToDate = job.versionUpToDate
   let status = ''
   let totalSamples = 0
@@ -339,37 +406,23 @@ export const getJobStatus = (samples, job) => {
   let numberVerified = 0
   let numberWAAnalysisIncomplete = 0
   let analysisStartedBy = 'Lab'
-  let timeInLab = -1
-  let timeInAdmin = -1
-  let readyForIssue = 0
 
-  if (samples && Object.values(samples).length > 0) {
-    Object.values(samples).forEach((sample) => {
-      if (sample.cocUid === jobID) {
-        totalSamples++
-        if (sample.receivedByLab) {
-          let sampleTimeInLab = new Date() - dateOf(sample.receivedDate)
-          if (timeInLab === -1 || sampleTimeInLab < timeInLab) timeInLab = sampleTimeInLab
-          numberReceived++
-        }
-        if (sample.analysisStarted) {
-          numberAnalysisStarted++
-          if (analysisStartedBy === 'Lab') analysisStartedBy = sample.analysisStartedBy.name
-        }
-        if (sample.verified) numberVerified++
-        if (job.waAnalysis && !sample.waAnalysisComplete) numberWAAnalysisIncomplete++
-        if (getBasicResult(sample) !== 'none') {
-          if (sample.weightReceived) {
-            let sampleTimeInAdmin = new Date() - dateOf(sample.analysisDate)
-            if (timeInAdmin === -1 || sampleTimeInAdmin < timeInAdmin) timeInAdmin = sampleTimeInAdmin
-            readyForIssue++
-          }
-          numberResult++
-        }
-        if (sample.weightReceived) numberWeight++
-      }
-    })
-  }
+  getCocSamples(samples, job).forEach((sample) => {
+    totalSamples++
+    if (sample.receivedByLab) {
+      numberReceived++
+    }
+    if (sample.analysisStarted) {
+      numberAnalysisStarted++
+      if (analysisStartedBy === 'Lab' && sample.analysisStartedBy) analysisStartedBy = sample.analysisStartedBy.name
+    }
+    if (sample.verified) numberVerified++
+    if (job.waAnalysis && !sample.waAnalysisComplete) numberWAAnalysisIncomplete++
+    if (getBasicResult(sample) !== 'none') {
+      numberResult++
+    }
+    if (sample.weightReceived) numberWeight++
+  })
 
   if (versionUpToDate) {
     if (job.mostRecentIssueSent) status = `Issued and Sent`
@@ -379,9 +432,7 @@ export const getJobStatus = (samples, job) => {
   } else if (numberReceived === 0) {
     status = `In Transit (${totalSamples})`
   } else if (numberAnalysisStarted === 0) {
-    status = `Received By Lab (${numberReceived} ${numberReceived == 1 ? 'sample' : 'samples'}${
-      timeInLab > 600000 ? `; ${milliToDHM(timeInLab, true, false)} ago` : ''
-    })`
+    status = `Received (${formatSampleCount(numberReceived, totalSamples)})`
   } else if (numberVerified === totalSamples) {
     if (job.waAnalysis && numberWAAnalysisIncomplete > 0)
       status = `All Samples Verified, WA Analysis Incomplete (${totalSamples - numberWAAnalysisIncomplete}/${totalSamples})`
@@ -390,15 +441,13 @@ export const getJobStatus = (samples, job) => {
       else status = `All Samples Verified, Bulk ID Incomplete (${numberResult}/${totalSamples})`
     }
   } else if (numberResult === 0) {
-    status = `Analysis Started by ${analysisStartedBy} (${numberAnalysisStarted})`
+    status = `Analysis Started by ${analysisStartedBy} (${formatSampleCount(numberAnalysisStarted, totalSamples)})`
   } else if (numberResult === totalSamples && numberVerified === 0) {
     if (job.waAnalysis && numberWAAnalysisIncomplete > 0)
-      status = `Bulk ID Complete, WA Analysis Incomplete (${totalSamples - numberWAAnalysisIncomplete}/${totalSamples})`
-    else if (numberWeight !== totalSamples) status = `Asbestos Result Complete, Weights Required (${numberWeight}/${totalSamples})`
-    else
-      status = `Analysis Complete (${readyForIssue} ${readyForIssue == 1 ? 'sample' : 'samples'}${
-        timeInAdmin > 600000 ? `; ${milliToDHM(timeInAdmin, true, false)} ago` : ''
-      })`
+      status = `Bulk ID Complete, WA Analysis Incomplete (${formatSampleCount(numberResult, totalSamples)})`
+    else if (numberWeight !== totalSamples)
+      status = `Asbestos Result Complete, Weights Required (${formatSampleCount(numberWeight, totalSamples)})`
+    else status = `Analysis Complete (${formatSampleCount(numberResult, totalSamples)})`
   } else if (numberVerified > 0) {
     status = `Analysis Partially Verified (${numberVerified}/${totalSamples})`
   } else if (numberResult > 0) {
@@ -409,8 +458,22 @@ export const getJobStatus = (samples, job) => {
     status = `Partially Received by Lab (${numberReceived}/${totalSamples})`
   }
 
-  if (totalSamples !== 0 && job.status !== status) cocsRef.doc(jobID).update({ status })
   return status
+}
+
+export const getCocHeaderStatus = (samples, job) => {
+  const samplesLoaded = Object.keys(samples || {}).length > 0
+  const status = samplesLoaded ? getJobStatus(samples, job) : 'No Samples'
+  if (!samplesLoaded && !job.status) return ''
+  if (status !== 'No Samples' || !job.status) return status
+
+  const legacyReceivedStatus = job.status.match(/(?:Received By Lab|Partially Received by Lab)\s*\((\d+)(?:\/(\d+)|\s+samples?)?/i)
+  if (!legacyReceivedStatus) return job.status
+
+  const received = Number(legacyReceivedStatus[1])
+  const total = Number(legacyReceivedStatus[2]) || (job.sampleList ? job.sampleList.length : 0)
+  if (total > 0 && received < total) return `Received (${received}/${total} Samples)`
+  return `Received (${received} ${received === 1 ? 'Sample' : 'Samples'})`
 }
 
 export const getStats = (samples, job) => {

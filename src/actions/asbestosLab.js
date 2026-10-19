@@ -150,58 +150,26 @@ export const fetchCocsBySearch = (client, startDate, endDate) => async (dispatch
   }
 }
 
-export const fetchSamples = (cocUid, jobNumber, modal) => async (dispatch) => {
-  //console.log('fetching samples');
-  asbestosSamplesRef
-    .where('jobNumber', '==', jobNumber)
-    .where('deleted', '==', false)
-    .onSnapshot((sampleSnapshot) => {
-      let samples = {}
-      sampleSnapshot.forEach((sampleDoc) => {
-        let sample = sampleDoc.data()
-        sample.uid = sampleDoc.id
-        samples[sample.sampleNumber] = sample
-        // console.log(sample);
-        // if (sample.sampleType === "air") {
-        //   asbestosAnalysisLogRef
-        //     .where("sampleUid", "==", sample.uid)
-        //     .get()
-        //     .then(d => {
-        //       if (d.exists) {
-        //         let fibreCounts = {};
-        //         d.data().forEach(f => {
-        //           fibreCounts[f.id] = f;
-        //         });
-        //         samples[sample.sampleNumber].fibreCounts = fibreCounts;
-        //       }
-        //       dispatch({
-        //         type: GET_SAMPLES,
-        //         cocUid: cocUid,
-        //         payload: samples
-        //       });
-        //       if (modal) {
-        //         dispatch({
-        //           type: EDIT_MODAL_DOC,
-        //           payload: {samples: samples},
-        //         });
-        //       }
-        //     })
-        // } else {
-        // console.log(samples);
-        dispatch({
-          type: GET_SAMPLES,
-          cocUid: cocUid,
-          payload: samples
-        })
-        if (modal) {
-          dispatch({
-            type: EDIT_MODAL_DOC,
-            payload: { samples: samples }
-          })
-        }
-        // }
-      })
+export const fetchSamples = (cocUid, modal) => (dispatch) => {
+  return asbestosSamplesRef.where('cocUid', '==', cocUid).onSnapshot((sampleSnapshot) => {
+    let samples = {}
+    sampleSnapshot.forEach((sampleDoc) => {
+      let sample = sampleDoc.data()
+      sample.uid = sampleDoc.id
+      samples[sample.sampleNumber] = sample
     })
+    dispatch({
+      type: GET_SAMPLES,
+      cocUid: cocUid,
+      payload: samples
+    })
+    if (modal) {
+      dispatch({
+        type: EDIT_MODAL_DOC,
+        payload: { samples: samples }
+      })
+    }
+  })
 }
 
 export const resetSampleView = () => async (dispatch) => {

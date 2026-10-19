@@ -165,8 +165,8 @@ function StaffCard(props) {
           >
             {staff.gmail ? (
               <span>
-                The user has not shared their Google Calendar with you. You can request access by entering their Gmail address into the "Add
-                a friend's calendar" field on your Google Calendar sidebar.
+                The user has not shared their Google Calendar with you. You can request access by entering their Gmail address into the
+                &quot;Add a friend&apos;s calendar&quot; field on your Google Calendar sidebar.
               </span>
             ) : (
               <span>The user has not set their Google Calendar account.</span>

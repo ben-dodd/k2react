@@ -50,35 +50,27 @@ import Select from 'react-select'
 
 import { DatePicker } from '@material-ui/pickers'
 
-const COC_STAGE_ORDER = {
-  IN_TRANSIT: 0,
-  RECEIVED: 1,
-  ANALYSIS_STARTED: 2,
-  ANALYSIS_COMPLETE: 3,
-  ISSUED: 4
-}
+const getCocReceivedTimestamp = (coc, samples) => {
+  const receivedTimestamps = Object.values(samples[coc.uid] || {})
+    .filter((sample) => sample.cocUid === coc.uid && sample.receivedByLab && sample.receivedDate)
+    .map((sample) => {
+      const receivedDate = sample.receivedDate
+      return receivedDate.toDate ? receivedDate.toDate().getTime() : new Date(receivedDate).getTime()
+    })
+    .filter(Number.isFinite)
 
-const getCocStageOrder = (coc) => {
-  const status = (coc.status || '').toLowerCase()
+  if (receivedTimestamps.length > 0) return Math.max(...receivedTimestamps)
 
-  if (coc.versionUpToDate || status.startsWith('issued')) return COC_STAGE_ORDER.ISSUED
-  if (status.startsWith('analysis complete') || status === 'ready for issue') return COC_STAGE_ORDER.ANALYSIS_COMPLETE
-  if (
-    status.startsWith('analysis started') ||
-    status.startsWith('analysis partially') ||
-    status.startsWith('all samples verified') ||
-    status.startsWith('bulk id complete') ||
-    status.startsWith('asbestos result complete')
-  ) {
-    return COC_STAGE_ORDER.ANALYSIS_STARTED
-  }
-  if (status.startsWith('received by lab') || status.startsWith('partially received by lab')) return COC_STAGE_ORDER.RECEIVED
-  return COC_STAGE_ORDER.IN_TRANSIT
+  const fallbackDate = coc.receivedDate || coc.lastModified
+  if (!fallbackDate) return 0
+  const timestamp = fallbackDate.toDate ? fallbackDate.toDate().getTime() : new Date(fallbackDate).getTime()
+  return Number.isFinite(timestamp) ? timestamp : 0
 }
 
 const mapStateToProps = (state) => {
   return {
     cocs: state.asbestosLab.cocs,
+    samples: state.asbestosLab.samples,
     search: state.local.search,
     me: state.local.me,
     staff: state.local.staff,
@@ -143,7 +135,7 @@ class AsbestosLab extends React.PureComponent {
   }
 
   render() {
-    const { cocs, classes, modalType, modalTypeSecondary } = this.props
+    const { cocs, samples, classes, modalType, modalTypeSecondary } = this.props
 
     const filteredCocs = Object.keys(cocs)
       .filter((job) => {
@@ -171,18 +163,15 @@ class AsbestosLab extends React.PureComponent {
       .sort((aJob, bJob) => {
         const a = cocs[aJob]
         const b = cocs[bJob]
-        const stageOrder = getCocStageOrder(a) - getCocStageOrder(b)
-        if (stageOrder !== 0) return stageOrder
+        const issuedA = a.versionUpToDate || (a.status || '').toLowerCase().startsWith('issued')
+        const issuedB = b.versionUpToDate || (b.status || '').toLowerCase().startsWith('issued')
+        if (issuedA !== issuedB) return issuedA ? 1 : -1
 
         const urgentA = a.priority > 0 || a.isClearance ? a.priority || 1 : 0
         const urgentB = b.priority > 0 || b.isClearance ? b.priority || 1 : 0
+        if (urgentA !== urgentB) return urgentB - urgentA
 
-        if (a.versionUpToDate === b.versionUpToDate && urgentA === urgentB) {
-          return a.versionUpToDate ? a.jobNumber.localeCompare(b.jobNumber) : 0
-        }
-        if (a.versionUpToDate && !b.versionUpToDate) return 1
-        if (!a.versionUpToDate && b.versionUpToDate) return -1
-        return urgentB - urgentA
+        return getCocReceivedTimestamp(a, samples) - getCocReceivedTimestamp(b, samples)
       })
 
     return (

@@ -73,7 +73,7 @@ const mapDispatchToProps = (dispatch) => {
     showModalSecondary: (modal) => dispatch(showModalSecondary(modal)),
     getDetailedWFMJob: (info) => dispatch(getDetailedWFMJob(info)),
     resetWfmJob: () => dispatch(resetWfmJob()),
-    fetchSamples: (cocUid, jobNumber, modal, airSamples) => dispatch(fetchSamples(cocUid, jobNumber, modal, airSamples)),
+    fetchSamples: (cocUid, modal) => dispatch(fetchSamples(cocUid, modal)),
     resetModal: () => dispatch(resetModal())
   }
 }
@@ -154,7 +154,7 @@ class CocModal extends React.PureComponent {
       })
       let uid = this.props.doc.uid
       // //console.log('wfmsync fetch samples');
-      this.props.fetchSamples(uid, jobNumber, true, this.state.sampleType === 'air')
+      this.props.fetchSamples(uid, true)
       this.setState({ modified: true })
     }
   }
