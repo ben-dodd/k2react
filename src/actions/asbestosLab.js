@@ -4,7 +4,6 @@ import {
   asbestosMicroscopeCalibrationsRef,
   asbestosSampleIssueLogRef,
   asbestosSamplesRef,
-  auth,
   cocsRef,
   stateRef
 } from 'config/firebase'
@@ -23,7 +22,6 @@ import {
   SET_VIEW_SAMPLE_DETAIL
 } from 'constants/action-types'
 import moment from 'moment'
-import { sendSlackMessage } from './helpers'
 const defaultLimit = 19
 
 export const resetAsbestosLab = () => (dispatch) => {
@@ -44,7 +42,6 @@ export const fetchCocs = (update) => async (dispatch) => {
       .where('versionUpToDate', '==', false)
       // .orderBy("lastModified")
       .onSnapshot((querySnapshot) => {
-        sendSlackMessage(`${auth.currentUser.displayName} ran fetchCocs (${querySnapshot.size} documents)`)
         var cocs = {}
         querySnapshot.forEach((doc) => {
           cocs[doc.id] = doc.data()
@@ -62,7 +59,6 @@ export const fetchCocs = (update) => async (dispatch) => {
       // .orderBy("lastModified")
       // .orderBy("dueDate", "desc")
       .onSnapshot((querySnapshot) => {
-        sendSlackMessage(`${auth.currentUser.displayName} ran fetchCocs (${querySnapshot.size} documents)`)
         var cocs = {}
         querySnapshot.forEach((doc) => {
           cocs[doc.id] = doc.data()
@@ -75,7 +71,6 @@ export const fetchCocs = (update) => async (dispatch) => {
       })
   } else {
     stateRef.doc('cocs').onSnapshot((doc) => {
-      sendSlackMessage(`${auth.currentUser.displayName} ran fetchCocs from state (1 document)`)
       if (doc.exists) {
         dispatch({ type: GET_COCS, payload: doc.data() })
       } else {
@@ -92,7 +87,6 @@ export const fetchCocsByJobNumber = (jobNumber) => async (dispatch) => {
     .orderBy('lastModified')
     .get()
     .then((querySnapshot) => {
-      sendSlackMessage(`${auth.currentUser.displayName} ran fetchCocsByJobNumber (${querySnapshot.size} documents)`)
       var cocs = {}
       querySnapshot.forEach((doc) => {
         cocs[doc.id] = doc.data()
@@ -125,7 +119,6 @@ export const fetchCocsBySearch = (client, startDate, endDate) => async (dispatch
       .get()
       .then((querySnapshot) => {
         var cocs = {}
-        sendSlackMessage(`${auth.currentUser.displayName} ran fetchCocsBySearch with Client (${querySnapshot.size} documents)`)
         querySnapshot.forEach((doc) => {
           cocs[doc.id] = doc.data()
         })
@@ -144,7 +137,6 @@ export const fetchCocsBySearch = (client, startDate, endDate) => async (dispatch
       .orderBy('lastModified')
       .get()
       .then((querySnapshot) => {
-        sendSlackMessage(`${auth.currentUser.displayName} ran fetchCocsBySearch (${querySnapshot.size} documents)`)
         var cocs = {}
         querySnapshot.forEach((doc) => {
           cocs[doc.id] = doc.data()
@@ -164,7 +156,6 @@ export const fetchSamples = (cocUid, jobNumber, modal) => async (dispatch) => {
     .where('jobNumber', '==', jobNumber)
     .where('deleted', '==', false)
     .onSnapshot((sampleSnapshot) => {
-      sendSlackMessage(`${auth.currentUser.displayName} ran fetchSamples (${sampleSnapshot.size} documents)`)
       let samples = {}
       sampleSnapshot.forEach((sampleDoc) => {
         let sample = sampleDoc.data()
@@ -253,7 +244,6 @@ export const fetchAsbestosSampleIssueLogs = (limit) => async (dispatch) => {
       .get()
       .then((logSnapshot) => {
         let logs = {}
-        sendSlackMessage(`${auth.currentUser.displayName} ran fetchAsbestosSampleIssueLogs (${logSnapshot.size} documents)`)
         logSnapshot.forEach((logDoc) => {
           let log = logDoc.data()
           log.uid = logDoc.id
@@ -267,7 +257,6 @@ export const fetchAsbestosSampleIssueLogs = (limit) => async (dispatch) => {
       })
   } else {
     stateRef.doc('asbestosSampleIssueLogs').onSnapshot((doc) => {
-      sendSlackMessage(`${auth.currentUser.displayName} ran fetchAsbestosSampleIssueLogs (1 document)`)
       if (doc.exists) {
         dispatch({ type: GET_ASBESTOS_SAMPLE_ISSUE_LOGS, payload: doc.data() })
       } else {
@@ -288,7 +277,6 @@ export const fetchAsbestosAnalysisLogs = (limit) => async (dispatch) => {
       .get()
       .then((logSnapshot) => {
         let logs = {}
-        sendSlackMessage(`${auth.currentUser.displayName} ran fetchAsbestosAnalysisLogs (${logSnapshot.size} documents)`)
         logSnapshot.forEach((logDoc) => {
           let log = logDoc.data()
           log.uid = logDoc.id
@@ -302,7 +290,6 @@ export const fetchAsbestosAnalysisLogs = (limit) => async (dispatch) => {
       })
   } else {
     stateRef.doc('asbestosAnalysisLogs').onSnapshot((doc) => {
-      sendSlackMessage(`${auth.currentUser.displayName} ran fetchAsbestosAnalysisLogs (1 document)`)
       if (doc.exists) {
         dispatch({ type: GET_ASBESTOS_ANALYSIS_LOGS, payload: doc.data() })
       } else {
@@ -323,7 +310,6 @@ export const fetchAsbestosCheckLogs = (limit) => async (dispatch) => {
       .get()
       .then((logSnapshot) => {
         let logs = {}
-        sendSlackMessage(`${auth.currentUser.displayName} ran fetchAsbestosCheckLogs (${logSnapshot.size} documents)`)
         logSnapshot.forEach((logDoc) => {
           let log = logDoc.data()
           log.uid = logDoc.id
@@ -337,7 +323,6 @@ export const fetchAsbestosCheckLogs = (limit) => async (dispatch) => {
       })
   } else {
     stateRef.doc('asbestosCheckLogs').onSnapshot((doc) => {
-      sendSlackMessage(`${auth.currentUser.displayName} ran asbestosCheckLogs (1 document)`)
       if (doc.exists) {
         dispatch({ type: GET_ASBESTOS_CHECK_LOGS, payload: doc.data() })
       } else {

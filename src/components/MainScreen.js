@@ -51,7 +51,7 @@ import store from 'store'
 
 import { initConstants } from 'actions/const'
 import { resetDisplay } from 'actions/display'
-import { dateOf, sendSlackMessage } from 'actions/helpers'
+import { dateOf } from 'actions/helpers'
 import { authoriseWFM, fetchWFMAuth, fetchWFMClients } from 'actions/jobs'
 import { fetchMe, fetchStaff, onCatChange, onSearchChange, resetLocal } from 'actions/local'
 import { resetModal, showModal } from 'actions/modal'
@@ -70,7 +70,7 @@ const K2SignInScreen = lazy(() => import('./K2SignInScreen'))
 const mapStateToProps = (state) => {
   return {
     staff: state.local.staff,
-    clients: state.local.wfmClients,
+    clients: state.jobs.wfmClients,
     me: state.local.me,
     latestVersion: state.const.appVersion,
     menuItems: state.const.menuItems,
@@ -109,7 +109,6 @@ class MainScreen extends React.PureComponent {
   }
 
   UNSAFE_componentWillMount() {
-    sendSlackMessage(`${auth.currentUser.displayName} is triggering MainScreen componentWillMount`)
     if (this.props.me && this.props.me.uid === undefined) this.props.fetchMe()
     if (this.props.menuItems === undefined) this.props.initConstants()
     if (this.props.staff && Object.keys(this.props.staff).length === 0) this.props.fetchStaff()
@@ -126,7 +125,13 @@ class MainScreen extends React.PureComponent {
   }
 
   getWFMData = () => {
-    if (this.props.wfmAccessToken && this.props.wfmRefreshToken) {
+    const accessTokenIsValid =
+      this.props.wfmAuthLoaded &&
+      this.props.wfmAccessToken &&
+      this.props.wfmAccessExpiry &&
+      moment().isBefore(moment(dateOf(this.props.wfmAccessExpiry)))
+
+    if (accessTokenIsValid && this.props.wfmRefreshToken) {
       if (!this.props.clients || this.props.clients.length === 0) {
         this.props.fetchWFMClients(this.props.wfmAccessToken, this.props.wfmRefreshToken)
       }

@@ -66,8 +66,10 @@ const localInit = {
   userRef: null,
   userRefName: null,
   vehicles: [],
+  wfmAccessExpiry: null,
   wfmAccessToken: null,
-  wfmRefreshToken: null
+  wfmRefreshToken: null,
+  wfmAuthLoaded: false
 }
 
 // Properties related to local data retrieved from firebase

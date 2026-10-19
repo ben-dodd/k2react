@@ -18,9 +18,9 @@ import {
 
 import moment from 'moment'
 
-import { auth, authRef, firestore, stateRef } from 'config/firebase'
+import { authRef, firestore, stateRef } from 'config/firebase'
 import { xmlToJson } from 'config/XmlToJson'
-import { dateOf, sendSlackMessage, titleCase } from './helpers'
+import { dateOf, titleCase } from './helpers'
 
 export const resetJobs = () => (dispatch) => {
   dispatch({ type: RESET_JOBS })
@@ -28,12 +28,13 @@ export const resetJobs = () => (dispatch) => {
 
 export const fetchWFMAuth = () => async (dispatch) => {
   authRef.get().then((doc) => {
-    if (doc.data()) {
-      dispatch({
-        type: AUTHORISE_WFM,
-        payload: doc.data()
-      })
-    }
+    dispatch({
+      type: AUTHORISE_WFM,
+      payload: {
+        ...(doc.data() || {}),
+        wfmAuthLoaded: true
+      }
+    })
   })
 }
 
@@ -90,7 +91,6 @@ export const authoriseWFM =
   }
 
 export const fetchWFMStaff = (accessToken, refreshToken) => async (dispatch) => {
-  // sendSlackMessage(`${auth.currentUser.displayName} ran fetchWFMClients`);
   // let path = apiRoot + 'wfm/job.php?apiKey=' + apiKey;
   let path = `${process.env.REACT_APP_API_ROOT}wfm/post_api.php?apiKey=${process.env.REACT_APP_API_KEY}`
   let params = {
@@ -119,7 +119,6 @@ export const fetchWFMStaff = (accessToken, refreshToken) => async (dispatch) => 
 
 export const fetchWFMJobs = (accessToken, refreshToken) => async (dispatch) => {
   // dispatch(authoriseWFM());
-  sendSlackMessage(`${auth.currentUser.displayName} ran fetchWFMJobs`)
   // let path = apiRoot + 'wfm/job.php?apiKey=' + apiKey;
   let path = `${process.env.REACT_APP_API_ROOT}wfm/post_api.php?apiKey=${process.env.REACT_APP_API_KEY}`
   let params = {
@@ -216,7 +215,6 @@ export const fetchWFMJobs = (accessToken, refreshToken) => async (dispatch) => {
 }
 
 export const fetchWFMLeads = (accessToken, refreshToken) => async (dispatch) => {
-  // sendSlackMessage(`${auth.currentUser.displayName} ran fetchWFMLeads`);
   let path = `${process.env.REACT_APP_API_ROOT}wfm/post_api.php?apiKey=${process.env.REACT_APP_API_KEY}`
   let params = {
     method: 'POST',
@@ -339,7 +337,6 @@ export const fetchWFMLeads = (accessToken, refreshToken) => async (dispatch) => 
 }
 
 export const fetchWFMClients = (accessToken, refreshToken) => async (dispatch) => {
-  // sendSlackMessage(`${auth.currentUser.displayName} ran fetchWFMClients`);
   // let path = apiRoot + 'wfm/job.php?apiKey=' + apiKey;
   let path = `${process.env.REACT_APP_API_ROOT}wfm/post_api.php?apiKey=${process.env.REACT_APP_API_KEY}`
   // let taskParams = {
@@ -381,42 +378,48 @@ export const fetchWFMClients = (accessToken, refreshToken) => async (dispatch) =
       }
     })
   }
-  let len = 100
-  let str = ''
   fetch(path, params)
-    .then((results) => results.text())
-    .then((data) => {
+    .then((response) => {
+      if (!response.ok) throw new Error(`WFM client request failed with status ${response.status}`)
+      const responseUrl = new URL(response.url)
+      const safeResponseUrl = `${responseUrl.origin}${responseUrl.pathname}`
+      return response.text().then((data) => ({
+        data,
+        contentType: response.headers.get('content-type'),
+        responseStatus: response.status,
+        responseUrl: safeResponseUrl
+      }))
+    })
+    .then(({ data, contentType, responseStatus, responseUrl }) => {
       var xmlDOM = new DOMParser().parseFromString(data, 'text/xml')
-      var json = xmlToJson(xmlDOM)
-      // console.log(json);
-      let clients = []
-      // Map WFM jobs to a single level job object we can use
-      if (json.Response) {
-        json.Response.Clients.Client.forEach((wfmClient) => {
-          // //console.log(wfmClient);
-          let i = wfmClient.Name.length
-          if (i < len) {
-            len = i
-            str = wfmClient.Name
-          }
-          let client = {}
-          client.wfmID = wfmClient.UUID
-          client.name = wfmClient.Name
-          client.email = wfmClient.Email
-          client.address = wfmClient.Address instanceof Object ? '' : wfmClient.Address
-          client.city = wfmClient.City instanceof Object ? '' : wfmClient.City
-          // client.postalAddress = wfmClient.postalAddress;
-          clients.push(client)
-        })
-        //console.log(`${str} (${len})`);
-        // console.log(clients);
-      } else {
-        console.log(data)
+      if (xmlDOM.querySelector('parsererror')) {
+        throw new Error(
+          `WFM client response was not valid XML (HTTP ${responseStatus}, content-type: ${contentType || 'unknown'}, URL: ${responseUrl})`
+        )
       }
+
+      var json = xmlToJson(xmlDOM)
+      if (!json.Response) {
+        throw new Error('WFM client list response did not contain a Response element')
+      }
+
+      const responseClients = json.Response.Clients && json.Response.Clients.Client
+      const wfmClients = responseClients ? (Array.isArray(responseClients) ? responseClients : [responseClients]) : []
+      const clients = wfmClients.map((wfmClient) => ({
+        wfmID: wfmClient.UUID,
+        name: wfmClient.Name,
+        email: wfmClient.Email,
+        address: wfmClient.Address instanceof Object ? '' : wfmClient.Address,
+        city: wfmClient.City instanceof Object ? '' : wfmClient.City
+      }))
+
       dispatch({
         type: GET_WFM_CLIENTS,
         payload: clients
       })
+    })
+    .catch((error) => {
+      console.error('Failed to load WFM clients:', error)
     })
 }
 

@@ -337,7 +337,6 @@ class AttrModal extends React.Component {
                   doc: doc,
                   pathRef: usersRef.doc(modalProps.userPath).collection('attr')
                 })
-                this.sendNewAttrSlack()
                 this.props.getUserAttrs(modalProps.userPath)
               }}
               color='primary'

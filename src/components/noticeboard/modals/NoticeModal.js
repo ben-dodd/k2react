@@ -23,7 +23,7 @@ import { DatePicker } from '@material-ui/pickers'
 
 // import {SketchField, Tools} from ``'react-sketch';
 
-import { dateOf, sendSlackMessage } from 'actions/helpers'
+import { dateOf } from 'actions/helpers'
 import { fetchNotices, getUserAttrs } from 'actions/local'
 import { handleModalChange, handleModalSubmit, handleTagAddition, handleTagDelete, hideModal, onUploadFile } from 'actions/modal'
 import _ from 'lodash'
@@ -184,11 +184,6 @@ class NoticeModal extends React.Component {
                     doc: doc,
                     pathRef: noticesRef
                   })
-                  let message = {
-                    text: `${this.props.me.name} has ${doc.uid ? 'edited a' : 'added a new'} ${doc.categorydesc} notice.
-                    ${doc.text && `\n${doc.text}`}`
-                  }
-                  sendSlackMessage(message, true)
                   this.props.fetchNotices(true)
                 } else {
                   window.alert('Add a category before submitting.')

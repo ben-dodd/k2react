@@ -17,7 +17,6 @@ import DialogContent from '@material-ui/core/DialogContent'
 import DialogTitle from '@material-ui/core/DialogTitle'
 import TextField from '@material-ui/core/TextField'
 
-import { sendSlackMessage } from 'actions/helpers'
 import { fetchNotices, getUserAttrs, removeNoticeReads } from 'actions/local'
 import { handleModalChange, handleModalSubmit, handleTagAddition, handleTagDelete, hideModal, onUploadFile } from 'actions/modal'
 import _ from 'lodash'
@@ -110,12 +109,6 @@ class CommentModal extends React.Component {
                 if (isNewComment) updatedComment.uid = moment().format('x')
                 comments[updatedComment.uid] = updatedComment
 
-                sendSlackMessage(
-                  {
-                    text: `${this.props.me.name} has ${isNewComment ? 'added a new' : 'edited a'} comment.`
-                  },
-                  true
-                )
                 removeNoticeReads(doc.notice, this.props.noticeReads)
                 this.props.handleModalSubmit({
                   doc: {

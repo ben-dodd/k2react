@@ -1,14 +1,4 @@
-import {
-  auth,
-  docsRef,
-  firestore,
-  incidentsRef,
-  logsRef,
-  noticesRef,
-  stateRef,
-  updateRef,
-  usersRef
-} from 'config/firebase'
+import { auth, docsRef, firestore, incidentsRef, logsRef, noticesRef, stateRef, updateRef, usersRef } from 'config/firebase'
 import {
   APP_HAS_LOADED,
   CAT_CHANGE,
@@ -34,7 +24,6 @@ import {
   UPDATE_STAFF
 } from 'constants/action-types'
 import moment from 'moment'
-import { sendSlackMessage } from './helpers'
 
 export const resetLocal = () => (dispatch) => {
   dispatch({ type: RESET_LOCAL })
@@ -48,7 +37,6 @@ export const getFirestoreCollection =
       if (orderBy) {
         if (subscribe) {
           pathRef.orderBy(orderBy, order).onSnapshot((querySnapshot) => {
-            sendSlackMessage(`${auth.currentUser.displayName} read getFirestoreCollection ${statePath} (${querySnapshot.size} documents)`)
             var docs = []
             querySnapshot.forEach((doc) => {
               let ref = doc.data()
@@ -67,7 +55,6 @@ export const getFirestoreCollection =
             .orderBy(orderBy, order)
             .get()
             .then((querySnapshot) => {
-              sendSlackMessage(`${auth.currentUser.displayName} read getFirestoreCollection ${statePath} (${querySnapshot.size} documents)`)
               var docs = []
               querySnapshot.forEach((doc) => {
                 let ref = doc.data()
@@ -85,7 +72,6 @@ export const getFirestoreCollection =
       } else {
         if (subscribe) {
           pathRef.onSnapshot((querySnapshot) => {
-            sendSlackMessage(`${auth.currentUser.displayName} read getFirestoreCollection ${statePath} (${querySnapshot.size} documents)`)
             var docs = []
             querySnapshot.forEach((doc) => {
               let ref = doc.data()
@@ -102,7 +88,6 @@ export const getFirestoreCollection =
           })
         } else {
           pathRef.get().then((querySnapshot) => {
-            sendSlackMessage(`${auth.currentUser.displayName} read getFirestoreCollection ${statePath} (${querySnapshot.size} documents)`)
             var docs = []
             querySnapshot.forEach((doc) => {
               let ref = doc.data()
@@ -124,7 +109,6 @@ export const getFirestoreCollection =
         .doc(statePath)
         .get()
         .then((doc) => {
-          sendSlackMessage(`${auth.currentUser.displayName} read getFirestoreCollection ${statePath} from state (1 document)`)
           if (doc.exists) {
             console.log(doc.data())
             dispatch({
@@ -147,7 +131,6 @@ export const fetchMe = () => async (dispatch) => {
       if (doc.exists) {
         let user = doc.data()
         user.uid = doc.id
-        sendSlackMessage(`${auth.currentUser.displayName} read fetchMe (1 document)`)
         if (user.auth && user.auth['Asbestos Air Analysis']) {
           // dispatch({ type: GET_AIR_ANALYSTS, payload: [{uid: user.uid, name: user.name}] });
           dispatch({ type: SET_ANALYST, payload: user.name })
@@ -182,7 +165,6 @@ export const fetchStaff = (update) => async (dispatch) => {
     var users = {}
     usersRef.get().then((querySnapshot) => {
       // //console.log(querySnapshot);
-      sendSlackMessage(`${auth.currentUser.displayName} read fetchStaff (${querySnapshot.size} documents)`)
       let airAnalysts = []
       let bulkAnalysts = []
       querySnapshot.forEach((doc) => {
@@ -209,7 +191,6 @@ export const fetchStaff = (update) => async (dispatch) => {
   } else {
     // //console.log("Fetching staff from cache");
     stateRef.doc('staff').onSnapshot((doc) => {
-      sendSlackMessage(`${auth.currentUser.displayName} read fetchStaff from state (1 document)`)
       if (doc.exists) {
         // .filter((m) => m.uid !== auth.currentUser.uid)
         let staffRead = {}
@@ -234,7 +215,6 @@ export const fetchStaff = (update) => async (dispatch) => {
       .doc('airAnalysts')
       .get()
       .then((doc) => {
-        sendSlackMessage(`${auth.currentUser.displayName} read fetchStaff air analysts from state (1 document)`)
         if (doc.exists) {
           dispatch({ type: GET_AIR_ANALYSTS, payload: doc.data().payload })
         }
@@ -243,7 +223,6 @@ export const fetchStaff = (update) => async (dispatch) => {
       .doc('bulkAnalysts')
       .get()
       .then((doc) => {
-        sendSlackMessage(`${auth.currentUser.displayName} read fetchStaff bulk analysts from state (1 document)`)
         if (doc.exists) {
           dispatch({ type: GET_BULK_ANALYSTS, payload: doc.data().payload })
         }
@@ -260,7 +239,6 @@ export const getUserAttrs = (userPath, editStaff) => async (dispatch) => {
       .collection('attr')
       .get()
       .then((querySnapshot) => {
-        sendSlackMessage(`${auth.currentUser.displayName} read getUserAttrs for ${userPath} (${querySnapshot.size} documents)`)
         user = {
           attrs: {},
           aanumber: '',
@@ -367,7 +345,6 @@ export const getEditStaff = (userPath) => async (dispatch) => {
   dispatch(getUserAttrs(userPath, true))
   auth.currentUser &&
     usersRef.doc(userPath).onSnapshot((doc) => {
-      sendSlackMessage(`${auth.currentUser.displayName} read getEditStaff for ${userPath} (1 document)`)
       console.log(doc.data())
       dispatch({
         type: GET_EDIT_STAFF,
@@ -388,7 +365,6 @@ export const fetchDocuments = (update) => async (dispatch) => {
       .orderBy('title')
       .get()
       .then((querySnapshot) => {
-        sendSlackMessage(`${auth.currentUser.displayName} read fetchDocuments (${querySnapshot.size} documents)`)
         var docs = []
         querySnapshot.forEach((doc) => {
           let ref = doc.data()
@@ -406,7 +382,6 @@ export const fetchDocuments = (update) => async (dispatch) => {
       .doc('documents')
       .get()
       .then((doc) => {
-        sendSlackMessage(`${auth.currentUser.displayName} read fetchDocuments from state (1 document)`)
         if (doc.exists) {
           dispatch({ type: GET_DOCUMENTS, payload: doc.data().payload })
         } else {
@@ -424,7 +399,6 @@ export const fetchNotices = (update) => async (dispatch) => {
       .get()
       .then((querySnapshot) => {
         console.log(querySnapshot)
-        sendSlackMessage(`${auth.currentUser.displayName} read fetchNotices (${querySnapshot.size} documents)`)
         var notices = []
         querySnapshot.forEach((doc) => {
           let notice = doc.data()
@@ -439,7 +413,6 @@ export const fetchNotices = (update) => async (dispatch) => {
       })
   } else {
     stateRef.doc('notices').onSnapshot((doc) => {
-      sendSlackMessage(`${auth.currentUser.displayName} read fetchNotices from state (1 document)`)
       if (doc.exists) {
         dispatch({ type: GET_NOTICES, payload: doc.data().payload })
       } else {
@@ -456,7 +429,6 @@ export const removeNoticeReads = async (notice, reads) => {
     .doc(notice.uid)
     .get()
     .then((doc) => {
-      sendSlackMessage(`${auth.currentUser.displayName} ran removeNoticeReads (notices) (1 document)`)
       if (doc.exists) {
         doc.data().payload.forEach((user) => {
           let userArray = []
@@ -467,7 +439,6 @@ export const removeNoticeReads = async (notice, reads) => {
             .doc(user)
             .get()
             .then((doc) => {
-              sendSlackMessage(`${auth.currentUser.displayName} ran removeNoticeReads (users) (1 document)`)
               if (doc.exists && doc.data() && doc.data().payload) userArray = doc.data().payload.filter((uid) => uid !== notice.uid)
               // console.log(userArray);
               stateRef.doc('noticereads').collection('users').doc(user).set({ payload: userArray })
@@ -497,7 +468,6 @@ export const readNotice = (notice, me, reads) => {
     .doc(notice.uid)
     .get()
     .then((doc) => {
-      sendSlackMessage(`${auth.currentUser.displayName} ran readNotice (1 document)`)
       if (doc.exists) noticeArray = [...doc.data().payload]
       if (userArray.includes(notice.uid)) {
         // Remove read notice
@@ -525,7 +495,6 @@ export const fetchNoticeReads = (update) => async (dispatch) => {
     .collection('users')
     .doc(auth.currentUser.uid)
     .onSnapshot((doc) => {
-      sendSlackMessage(`${auth.currentUser.displayName} ran fetchNoticeReads (1 document)`)
       dispatch({
         type: GET_NOTICE_READS,
         payload: doc.exists ? doc.data().payload : []
@@ -564,7 +533,6 @@ export const fetchIncidents = (update) => async (dispatch) => {
 }
 
 export const fetchUpdates = () => async (dispatch) => {
-  sendSlackMessage(`${auth.currentUser.displayName} ran fetchUpdates`)
   updateRef
     .orderBy('date', 'desc')
     .get()
@@ -581,7 +549,6 @@ export const fetchUpdates = () => async (dispatch) => {
 }
 
 export const getUser = (userRef) => async (dispatch) => {
-  sendSlackMessage(`${auth.currentUser.displayName} ran getUser`)
   usersRef
     .doc(userRef)
     .get()
@@ -684,7 +651,6 @@ export const fetchLogs = (collection, filter, filterValue, limit) => async (disp
     .limit(limit)
     .get()
     .then((querySnapshot) => {
-      sendSlackMessage(`${auth.currentUser.displayName} ran fetchLogs (${querySnapshot.size} documents)`)
       var logs = []
       querySnapshot.forEach((doc) => {
         let log = doc.data()

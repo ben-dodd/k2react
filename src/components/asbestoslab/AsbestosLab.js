@@ -155,11 +155,16 @@ class AsbestosLab extends React.PureComponent {
             .split(' ')
             .every((term) => `${job} ${coc.client} ${coc.address}`.toLowerCase().replace('ā', 'a').includes(term))
         const matchesClient = !this.state.searchClient || coc.client === this.state.searchClient
+        const hasJobNumberSearch = this.state.searchJobNumber.trim() !== ''
         const matchesStartDate =
-          !this.state.searchStartDate || !moment(coc.lastModified.toDate()).isBefore(new Date(this.state.searchStartDate), 'day')
+          hasJobNumberSearch ||
+          !this.state.searchStartDate ||
+          !moment(coc.lastModified.toDate()).isBefore(new Date(this.state.searchStartDate), 'day')
         const matchesEndDate =
-          !this.state.searchEndDate || !moment(coc.lastModified.toDate()).isAfter(new Date(this.state.searchEndDate), 'day')
-        const matchesJobNumber = !this.state.searchJobNumber || coc.jobNumber.includes(this.state.searchJobNumber.toUpperCase())
+          hasJobNumberSearch ||
+          !this.state.searchEndDate ||
+          !moment(coc.lastModified.toDate()).isAfter(new Date(this.state.searchEndDate), 'day')
+        const matchesJobNumber = !hasJobNumberSearch || coc.jobNumber.includes(this.state.searchJobNumber.trim().toUpperCase())
 
         return matchesSearch && matchesClient && matchesStartDate && matchesEndDate && matchesJobNumber && coc.deleted !== true
       })
