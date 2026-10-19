@@ -34,34 +34,21 @@ import Toolbar from '@material-ui/core/Toolbar'
 import Typography from '@material-ui/core/Typography'
 
 // Icons
-import CurrentJobsIcon from '@material-ui/icons/Assignment'
-import ReadingLogIcon from '@material-ui/icons/Ballot'
-import ToolsIcon from '@material-ui/icons/Build'
 import UpdateIcon from '@material-ui/icons/Cached'
-import InventoryIcon from '@material-ui/icons/Category'
 import LabIcon from '@material-ui/icons/Colorize'
-import QuizIcon from '@material-ui/icons/ContactSupport'
 import DashboardIcon from '@material-ui/icons/Dashboard'
-import VehiclesIcon from '@material-ui/icons/DirectionsCar'
 import TrainingPathIcon from '@material-ui/icons/DirectionsWalk'
-import HelpIcon from '@material-ui/icons/Help'
 import StatsIcon from '@material-ui/icons/InsertChart'
 import LogIcon from '@material-ui/icons/ListAlt'
 import IncidentIcon from '@material-ui/icons/LocalHospital'
-import LibraryIcon from '@material-ui/icons/LocalLibrary'
-import LeadsIcon from '@material-ui/icons/LocalPhone'
-import MapIcon from '@material-ui/icons/Map'
 import QCIcon from '@material-ui/icons/OfflinePin'
 import StaffIcon from '@material-ui/icons/People'
 import MyDetailsIcon from '@material-ui/icons/Person'
-import SitesIcon from '@material-ui/icons/Place'
 import TrainingIcon from '@material-ui/icons/School'
 import SettingsIcon from '@material-ui/icons/Settings'
 import NoticeboardIcon from '@material-ui/icons/SpeakerNotes'
-import TrainingOverviewIcon from '@material-ui/icons/SupervisorAccount'
 import CocIcon from '@material-ui/icons/TableChart'
 import UpdatesIcon from '@material-ui/icons/Update'
-import JobsIcon from '@material-ui/icons/Work'
 
 import ChevronLeftIcon from '@material-ui/icons/ChevronLeft'
 import MenuIcon from '@material-ui/icons/Menu'
@@ -535,55 +522,6 @@ class MainScreen extends React.PureComponent {
                             )}
                           />
                           <Route
-                            exact
-                            path='/jobs'
-                            render={() => (
-                              <span>
-                                <JobsIcon /> Jobs
-                              </span>
-                            )}
-                          />
-                          <Route
-                            path='/jobs/current'
-                            render={() => (
-                              <span>
-                                <CurrentJobsIcon /> Current Jobs
-                              </span>
-                            )}
-                          />
-                          <Route
-                            path='/jobs/leads'
-                            render={() => (
-                              <span>
-                                <LeadsIcon /> Leads
-                              </span>
-                            )}
-                          />
-                          <Route
-                            path='/jobs/stats'
-                            render={() => (
-                              <span>
-                                <StatsIcon /> Job Stats
-                              </span>
-                            )}
-                          />
-                          <Route
-                            path='/jobs/map'
-                            render={() => (
-                              <span>
-                                <MapIcon /> Jobs Map
-                              </span>
-                            )}
-                          />
-                          <Route
-                            path='/sites'
-                            render={() => (
-                              <span>
-                                <SitesIcon /> Sites
-                              </span>
-                            )}
-                          />
-                          <Route
                             path='/asbestoslab'
                             render={() => (
                               <span>
@@ -625,24 +563,6 @@ class MainScreen extends React.PureComponent {
                             )}
                           />
                           <Route
-                            exact
-                            path='/inventory'
-                            render={() => (
-                              <span>
-                                <InventoryIcon /> Inventory
-                              </span>
-                            )}
-                          />
-                          <Route
-                            exact
-                            path='/vehicles'
-                            render={() => (
-                              <span>
-                                <VehiclesIcon /> Vehicles
-                              </span>
-                            )}
-                          />
-                          <Route
                             path='/staff/details'
                             render={() => (
                               <span>
@@ -677,33 +597,6 @@ class MainScreen extends React.PureComponent {
                               </span>
                             )}
                           />
-                          <Route
-                            exact
-                            path='/mydetails/training'
-                            render={() => (
-                              <span>
-                                <TrainingIcon /> My Training
-                              </span>
-                            )}
-                          />
-                          <Route
-                            exact
-                            path='/mydetails/jobs'
-                            render={() => (
-                              <span>
-                                <JobsIcon /> My Job History
-                              </span>
-                            )}
-                          />
-                          <Route
-                            exact
-                            path='/mydetails/readinglog'
-                            render={() => (
-                              <span>
-                                <ReadingLogIcon /> My Reading Log
-                              </span>
-                            )}
-                          />
                           <Route exact path='/mydetails/preferences' render={() => <span>App Preferences</span>} />
                           <Route
                             exact
@@ -711,97 +604,6 @@ class MainScreen extends React.PureComponent {
                             render={() => (
                               <span>
                                 <TrainingPathIcon /> Training Paths
-                              </span>
-                            )}
-                          />
-                          <Route
-                            exact
-                            path='/training/paths'
-                            render={() => (
-                              <span>
-                                <TrainingPathIcon /> Training Paths
-                              </span>
-                            )}
-                          />
-                          <Route
-                            exact
-                            path='/training/overview'
-                            render={() => (
-                              <span>
-                                <TrainingOverviewIcon /> Training Overview
-                              </span>
-                            )}
-                          />
-                          <Route
-                            path='/training/path'
-                            render={() => (
-                              <span>
-                                <TrainingPathIcon /> Training Path
-                              </span>
-                            )}
-                          />
-                          <Route
-                            path='/training/readinglog'
-                            render={() => (
-                              <span>
-                                <ReadingLogIcon /> Reading Log
-                              </span>
-                            )}
-                          />
-                          <Route path='/method' render={() => <span>Method</span>} />
-                          <Route
-                            path='/quizzes'
-                            render={() => (
-                              <span>
-                                <QuizIcon /> Quizzes
-                              </span>
-                            )}
-                          />
-                          <Route
-                            path='/questions'
-                            render={() => (
-                              <span>
-                                <QuizIcon /> Questions
-                              </span>
-                            )}
-                          />
-                          <Route
-                            path='/quiz/'
-                            render={() => (
-                              <span>
-                                <QuizIcon /> Quiz
-                              </span>
-                            )}
-                          />
-                          <Route
-                            path='/tools'
-                            render={() => (
-                              <span>
-                                <ToolsIcon /> Tools
-                              </span>
-                            )}
-                          />
-                          <Route
-                            path='/library'
-                            render={() => (
-                              <span>
-                                <LibraryIcon /> Library
-                              </span>
-                            )}
-                          />
-                          <Route
-                            path='/document'
-                            render={() => (
-                              <span>
-                                <LibraryIcon /> Library
-                              </span>
-                            )}
-                          />
-                          <Route
-                            path='/help'
-                            render={() => (
-                              <span>
-                                <HelpIcon /> Help
                               </span>
                             )}
                           />

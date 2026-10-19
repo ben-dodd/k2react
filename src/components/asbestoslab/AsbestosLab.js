@@ -51,7 +51,7 @@ import InputAdornment from '@material-ui/core/InputAdornment'
 import InputLabel from '@material-ui/core/InputLabel'
 import LinearProgress from '@material-ui/core/LinearProgress'
 import classNames from 'classnames'
-import moment from 'moment'
+import moment from 'moment-timezone'
 import Select from 'react-select'
 
 import { DatePicker } from '@material-ui/pickers'
