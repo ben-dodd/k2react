@@ -12,9 +12,9 @@ import { connect } from 'react-redux'
 import { deleteCoc } from 'utils/asbestosLab/coc'
 import {
   formatCocHeaderDuration,
-  getCocHeaderStatus,
-  getCocHeaderDuration,
   getCocHeaderClockColor,
+  getCocHeaderDuration,
+  getCocHeaderStatus,
   getCocProgressStage,
   getSampleData,
   getSubsampleData
@@ -39,8 +39,8 @@ import Menu from '@material-ui/core/Menu'
 import MenuItem from '@material-ui/core/MenuItem'
 import Tooltip from '@material-ui/core/Tooltip'
 
-import VerifyIcon from '@material-ui/icons/CheckCircleOutline'
 import ClockIcon from '@material-ui/icons/AccessTime'
+import VerifyIcon from '@material-ui/icons/CheckCircleOutline'
 import StartAnalysisIcon from '@material-ui/icons/Colorize'
 import EditIcon from '@material-ui/icons/Edit'
 import ExpandMore from '@material-ui/icons/ExpandMore'
@@ -215,9 +215,10 @@ class AsbestosBulkCocCard extends React.Component {
             <div style={{ display: 'flex', alignItems: 'center', marginLeft: 16, whiteSpace: 'nowrap' }}>
               {job.versionUpToDate ? (
                 <VerifyIcon color='primary' className={classes.marginLeftSmall} />
-              ) : (
-                <ClockIcon style={{ color: headerClockColor, marginLeft: 8 }} />
-              )}
+              ) : headerDuration !== null ? (
+                  <ClockIcon style={{ color: headerClockColor, marginLeft: 8 }} />
+                ) : null
+              }
               {headerDuration !== null && (
                 <span style={{ marginLeft: 8 }}>{formatCocHeaderDuration(headerDuration)}</span>
               )}
@@ -225,7 +226,7 @@ class AsbestosBulkCocCard extends React.Component {
                 role='img'
                 aria-label={`COC progress: ${headerProgress} of 5 stages complete`}
                 title={`COC progress: ${['In transit', 'Received', 'Analysis started', 'Analysis partially complete', 'Analysis complete', 'Issued'][headerProgress]}`}
-                style={{ display: 'inline-flex', alignItems: 'center', gap: 4, marginLeft: 8 }}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 4, marginLeft: 16 }}
               >
                 {[0, 1, 2, 3, 4].map((light) => (
                   <span

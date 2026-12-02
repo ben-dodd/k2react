@@ -237,7 +237,24 @@ export const getResultColor = (state, type, yesColor) => {
   return 'Off'
 }
 
-export const getSampleColors = (sample) => {
+export const getResultTypes = (standard) => {
+  if (standard === 'AS5370') {
+    return ['ch', 'am', 'cr', 'inconclusive', 'no', 'org', 'smf']
+  }
+  return ['ch', 'am', 'cr', 'umf', 'no', 'org', 'smf']
+}
+
+export const getResultLabel = (type, standard) => {
+  if (standard === 'AS5370') {
+    if (type === 'smf') return 'MMMF'
+    if (type === 'inconclusive') return 'INCONCLUSIVE'
+  }
+  if (type === 'umf') return 'UMF'
+  if (type === 'smf') return 'SMF'
+  return type.toUpperCase()
+}
+
+export const getSampleColors = (sample, standard) => {
   if (!sample || !sample.result) {
     return {
       confirm: '',
@@ -245,6 +262,7 @@ export const getSampleColors = (sample) => {
       am: 'Off',
       cr: 'Off',
       umf: 'Off',
+      inconclusive: 'Off',
       no: 'Off',
       org: 'Off',
       smf: 'Off'
@@ -271,6 +289,7 @@ export const getSampleColors = (sample) => {
       am: getResultColor(res, 'am', 'Bad'),
       cr: getResultColor(res, 'cr', 'Bad'),
       umf: getResultColor(res, 'umf', 'Bad'),
+      inconclusive: getResultColor(res, 'inconclusive', 'Bad'),
       no: getResultColor(res, 'no', 'Ok'),
       org: getResultColor(res, 'org', 'Benign'),
       smf: getResultColor(res, 'smf', 'Benign')
@@ -483,7 +502,7 @@ export const compareAsbestosResult = (confirm, result) => {
   if (basicConfirm !== basicResult) return 'no'
   let differentAsbestos = false
   if (basicResult === 'positive') {
-    ;['ch', 'am', 'cr', 'umf'].forEach((type) => {
+    ;['ch', 'am', 'cr', 'umf', 'inconclusive'].forEach((type) => {
       if (
         (result.result[type] === true && confirm.result[type] !== true) ||
         (confirm.result[type] === true && result.result[type] !== true)
@@ -503,10 +522,10 @@ export const compareAsbestosResult = (confirm, result) => {
 
 export const mergeAsbestosResult = (original, add) => {
   let merge = original ? original : {}
-  ;['ch', 'am', 'cr', 'umf', 'org', 'smf', 'no'].forEach((type) => {
+  ;['ch', 'am', 'cr', 'umf', 'inconclusive', 'org', 'smf', 'no'].forEach((type) => {
     if (add[type]) merge[type] = true
   })
-  if (merge['no'] && (merge['ch'] || merge['am'] || merge['cr'] || merge['umf'])) merge['no'] = false
+  if (merge['no'] && (merge['ch'] || merge['am'] || merge['cr'] || merge['umf'] || merge['inconclusive'])) merge['no'] = false
   return merge
 }
 
@@ -545,9 +564,13 @@ export const writeConditionings = (sample) => {
   return conditionings
 }
 
-export const getBasicResult = (sample) => {
+export const getBasicResult = (sample, standard) => {
   let result = 'none'
-  if (sample.result && (sample.result['ch'] || sample.result['am'] || sample.result['cr'] || sample.result['umf'])) result = 'positive'
+  if (
+    sample.result &&
+    (sample.result['ch'] || sample.result['am'] || sample.result['cr'] || sample.result['umf'] || sample.result['inconclusive'])
+  )
+    result = 'positive'
   if (sample.result && sample.result['no']) result = 'negative'
   return result
 }
@@ -567,7 +590,7 @@ export const traceAnalysisRequired = (sample) => {
   return <div className={styles.highlightBoxBlack}>{text}</div>
 }
 
-export const writeResult = (result, noAsbestosResultReason, short) => {
+export const writeResult = (result, noAsbestosResultReason, short, standard) => {
   let detected = []
   if (result === undefined) {
     if (noAsbestosResultReason) {
@@ -588,7 +611,7 @@ export const writeResult = (result, noAsbestosResultReason, short) => {
   let others = ''
   let otherArray = []
   if (result['org']) otherArray.push('organic fibres')
-  if (result['smf']) otherArray.push('synthetic mineral fibres')
+  if (result['smf']) otherArray.push(standard === 'AS5370' ? 'man-made mineral fibres' : 'synthetic mineral fibres')
   if (otherArray.length > 0) others = `${otherArray.join(' and ')} detected`
   if (others !== '') others = `@~${others.charAt(0).toUpperCase()}${others.slice(1)}`
   if (result['no']) return 'No asbestos detected' + others
@@ -614,13 +637,20 @@ export const writeResult = (result, noAsbestosResultReason, short) => {
         str = 'unidentified mineral fibres (UMF)'
       }
     }
+    if (detect === 'inconclusive') {
+      if (asbestos.length > 0) {
+        str = str + ' and fibres outside scope of accreditation (Inconclusive)'
+      } else {
+        str = 'fibres outside scope of accreditation (Inconclusive)'
+      }
+    }
   })
 
   if (short) return str.charAt(0).toUpperCase() + str.slice(1)
   else return str.charAt(0).toUpperCase() + str.slice(1) + ' detected' + others
 }
 
-export const writeSimpleResult = (result, noAsbestosResultReason) => {
+export const writeSimpleResult = (result, noAsbestosResultReason, standard) => {
   let detected = []
   if (result === undefined) {
     if (noAsbestosResultReason) {
@@ -644,10 +674,11 @@ export const writeSimpleResult = (result, noAsbestosResultReason) => {
   if (result['am']) asbestos.push('AM')
   if (result['cr']) asbestos.push('CR')
   if (result['umf']) asbestos.push('UMF')
+  if (result['inconclusive']) asbestos.push('INCONCLUSIVE')
   return asbestos.join(' ')
 }
 
-export const writeShorthandResult = (result) => {
+export const writeShorthandResult = (result, standard) => {
   let detected = []
   if (result === undefined) return 'NO RESULT'
   Object.keys(result).forEach((type) => {
@@ -661,10 +692,11 @@ export const writeShorthandResult = (result) => {
     if (result['am']) str += 'AM '
     if (result['cr']) str += 'CR '
     if (result['umf']) str += 'UMF '
+    if (result['inconclusive']) str += 'INCONCLUSIVE '
   }
   let other = ''
   if (result['org']) other = 'ORG '
-  if (result['smf']) other += 'SMF '
+  if (result['smf']) other += standard === 'AS5370' ? 'MMMF ' : 'SMF '
   str = str.slice(0, -1)
   if (other !== '') str = str + ' (' + other.slice(0, -1) + ')'
   return str
@@ -901,7 +933,14 @@ export const collateArrayResults = (layers) => {
       })
     }
   })
-  if (results['no'] === true && (results['ch'] === true || results['am'] === true || results['cr'] === true || results['umf'] === true)) {
+  if (
+    results['no'] === true &&
+    (results['ch'] === true ||
+      results['am'] === true ||
+      results['cr'] === true ||
+      results['umf'] === true ||
+      results['inconclusive'] === true)
+  ) {
     results['no'] = false
   }
   return results
@@ -916,7 +955,14 @@ export const collateLayeredResults = (layers) => {
       })
     }
   })
-  if (results['no'] === true && (results['ch'] === true || results['am'] === true || results['cr'] === true || results['umf'] === true)) {
+  if (
+    results['no'] === true &&
+    (results['ch'] === true ||
+      results['am'] === true ||
+      results['cr'] === true ||
+      results['umf'] === true ||
+      results['inconclusive'] === true)
+  ) {
     results['no'] = false
   }
   // console.log(results);

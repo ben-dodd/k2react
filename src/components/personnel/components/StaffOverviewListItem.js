@@ -1,15 +1,14 @@
-import React from 'react'
 import { connect } from 'react-redux'
 
+import Button from '@material-ui/core/Button'
+import Grid from '@material-ui/core/Grid'
 import List from '@material-ui/core/List'
 import ListItem from '@material-ui/core/ListItem'
 import ListItemText from '@material-ui/core/ListItemText'
 import ListSubheader from '@material-ui/core/ListSubheader'
-import Button from '@material-ui/core/Button'
-import Grid from '@material-ui/core/Grid'
 import moment from 'moment'
 
-import { BrowserRouter as Router, Route, Link, Switch, withRouter } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 
 const mapStateToProps = (state) => {
   return {
@@ -30,16 +29,94 @@ function displayTimeAtK2(user) {
     var months = Math.floor(timeAtK2 / divideBy['m'])
     timeAtK2 = timeAtK2 % divideBy['m']
     var days = Math.floor(timeAtK2 / divideBy['d'])
-    let y = ' years '
+    let y = ' years, '
     let m = ' months and '
     let d = ' days'
-    if (years === 1) y = ' year '
+    if (years === 1) y = ' year, '
     if (months === 1) m = ' month and '
     if (days === 1) d = ' day'
-    return years + y + months + m + days + d
+    return `${years > 0 ? years + y : ''} ${months > 0 ? months + m : ''} ${days > 0 ? days + d : ''}`
   } else {
     return 'No start date set'
   }
+}
+
+function StaffInfoRow({ label, value }) {
+  return (
+    <div>
+      <b>{label}:</b> <span style={{ fontWeight: 100 }}>{value}</span>
+      <br />
+    </div>
+  )
+}
+
+function StaffEvents({ staff }) {
+  if (!staff.events) {
+    return (
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center',
+          fontWeight: 100,
+          fontSize: 12,
+          color: '#aaa'
+        }}
+      >
+        {staff.gmail ? (
+          <span>
+            The user has not shared their Google Calendar with you. You can request access by entering their Gmail address into the
+            &quot;Add a friend&apos;s calendar&quot; field on your Google Calendar sidebar.
+          </span>
+        ) : (
+          <span>The user has not set their Google Calendar account.</span>
+        )}
+      </div>
+    )
+  }
+
+  if (staff.events.length < 1) {
+    return (
+      <div
+        style={{
+          marginLeft: 24,
+          fontWeight: 100,
+          fontSize: 12,
+          color: '#aaa'
+        }}
+      >
+        No events to display.
+      </div>
+    )
+  }
+
+  return (
+    <List subheader={<ListSubheader>Upcoming Events</ListSubheader>}>
+      {staff.events.map((event) => {
+        return (
+          <ListItem
+            button
+            onClick={() => {
+              window.open(event.htmlLink)
+            }}
+            key={event.id}
+          >
+            <ListItemText
+              primary={event.summary}
+              secondary={
+                event.start.date ? (
+                  <span>{moment(Date.parse(event.start.date)).format('D MMMM')} (all day)</span>
+                ) : (
+                  <span>{moment(Date.parse(event.start.dateTime)).format('D MMMM, h:mma')} </span>
+                )
+              }
+            />
+            <br />
+          </ListItem>
+        )
+      })}
+    </List>
+  )
 }
 
 function StaffCard(props) {
@@ -59,120 +136,38 @@ function StaffCard(props) {
         )}
         <i>{staff.jobdescription}</i>
         <br />
-        Office: <span style={{ fontWeight: 100 }}>{staff.office ? staff.office : 'Office not set.'}</span>
-        <br />
-        Phone:{' '}
-        <span style={{ fontWeight: 100, textDecoration: 'none' }}>
-          {staff.workphone ? <a href={'tel:' + staff.workphone}>{staff.workphone}</a> : 'No work phone set.'}
-        </span>
-        <br />
-        Email:{' '}
-        <span style={{ fontWeight: 100, textDecoration: 'none' }}>
-          {staff.email ? <a href={'mailto:' + staff.email}>{staff.email}</a> : 'No email set.'}
-        </span>
-        <br />
-        Gmail:{' '}
-        <span style={{ fontWeight: 100, textDecoration: 'none' }}>
-          {staff.gmail ? <a href={'mailto:' + staff.gmail}>{staff.gmail}</a> : 'No Gmail set.'}
-        </span>
-        <br />
-        Personal Phone:{' '}
-        <span style={{ fontWeight: 100, textDecoration: 'none' }}>
-          {staff.personalphone ? <a href={'tel:' + staff.personalphone}>{staff.personalphone}</a> : 'Personal phone not set.'}
-        </span>
-        <br />
+        <StaffInfoRow label='Office' value={staff.office ? staff.office : 'Office not set.'} />
+        <StaffInfoRow
+          label='Phone'
+          value={staff.workphone ? <a href={'tel:' + staff.workphone}>{staff.workphone}</a> : 'No work phone set.'}
+        />
+        <StaffInfoRow label='Email' value={staff.email ? <a href={'mailto:' + staff.email}>{staff.email}</a> : 'No email set.'} />
+        <StaffInfoRow label='Gmail' value={staff.gmail ? <a href={'mailto:' + staff.gmail}>{staff.gmail}</a> : 'No Gmail set.'} />
+        <StaffInfoRow
+          label='Personal Phone'
+          value={staff.personalphone ? <a href={'tel:' + staff.personalphone}>{staff.personalphone}</a> : 'Personal phone not set.'}
+        />
         <hr />
-        Tertiary: <span style={{ fontWeight: 100 }}>{staff.tertiary ? staff.tertiary : 'No'}</span>
-        <br />
-        IP402: <span style={{ fontWeight: 100 }}>{staff.ip402 ? 'Yes' : 'No'}</span>
-        <br />
-        Asbestos Assessor: <span style={{ fontWeight: 100 }}>{staff.aanumber ? staff.aanumber : 'No'}</span>
-        <br />
-        NZQA Unit Standards: <span style={{ fontWeight: 100 }}>{staff.nzqa && staff.nzqa.length > 0 ? staff.nzqa.join(', ') : 'None'}</span>
-        <br />
-        NZQA Training: <span style={{ fontWeight: 100 }}>{staff.nzqatraining ? staff.nzqatraining : 'None'}</span>
-        <br />
-        First Aid: <span style={{ fontWeight: 100 }}>{staff.firstaid ? staff.firstaid : 'No'}</span>
-        <br />
-        Mask Fit Tested: <span style={{ fontWeight: 100 }}>{staff.maskfit ? staff.maskfit : 'No'}</span>
-        <br />
+        <StaffInfoRow label='Tertiary' value={staff.tertiary ? staff.tertiary : 'No'} />
+        <StaffInfoRow label='IP402' value={staff.ip402 ? 'Yes' : 'No'} />
+        <StaffInfoRow label='Asbestos Assessor' value={staff.aanumber ? staff.aanumber : 'No'} />
+        <StaffInfoRow label='NZQA Unit Standards' value={staff.nzqa && staff.nzqa.length > 0 ? staff.nzqa.join(', ') : 'None'} />
+        <StaffInfoRow label='NZQA Training' value={staff.nzqatraining ? staff.nzqatraining : 'None'} />
+        <StaffInfoRow label='First Aid' value={staff.firstaid ? staff.firstaid : 'No'} />
+        <StaffInfoRow label='Mask Fit Tested' value={staff.maskfit ? staff.maskfit : 'No'} />
         <hr />
-        Start Date at K2:{' '}
-        <span style={{ fontWeight: 100 }}>{staff.startdate ? moment(staff.startdate).format('D MMMM YYYY') : 'Start date not set.'}</span>
-        <br />
-        Time at K2: <span style={{ fontWeight: 100 }}>{displayTimeAtK2(staff)}</span>
-        <br />
+        <StaffInfoRow
+          label='Start Date at K2'
+          value={staff.startdate ? moment(staff.startdate).format('D MMMM YYYY') : 'Start date not set.'}
+        />
+        <StaffInfoRow label='Time at K2' value={displayTimeAtK2(staff)} />
         <hr />
-        Asbestos Air Analyst: <span style={{ fontWeight: 100 }}>{staff.auth && staff.auth['Asbestos Air Analysis'] ? 'Yes' : 'No'}</span>
-        <br />
-        Asbestos Bulk Analyst: <span style={{ fontWeight: 100 }}>{staff.auth && staff.auth['Asbestos Bulk Analysis'] ? 'Yes' : 'No'}</span>
-        <br />
-        Asbestos Checker: <span style={{ fontWeight: 100 }}>{staff.auth && staff.auth['Analysis Checker'] ? 'Yes' : 'No'}</span>
-        <br />
+        <StaffInfoRow label='Asbestos Air Analyst' value={staff.auth && staff.auth['Asbestos Air Analysis'] ? 'Yes' : 'No'} />
+        <StaffInfoRow label='Asbestos Bulk Analyst' value={staff.auth && staff.auth['Asbestos Bulk Analysis'] ? 'Yes' : 'No'} />
+        <StaffInfoRow label='Asbestos Checker' value={staff.auth && staff.auth['Analysis Checker'] ? 'Yes' : 'No'} />
       </Grid>
       <Grid item xs={6}>
-        {staff.events ? (
-          <List subheader={<ListSubheader>Upcoming Events</ListSubheader>}>
-            {staff.events.length < 1 ? (
-              <div
-                style={{
-                  marginLeft: 24,
-                  fontWeight: 100,
-                  fontSize: 12,
-                  color: '#aaa'
-                }}
-              >
-                No events to display.
-              </div>
-            ) : (
-              <div>
-                {staff.events.map((event) => {
-                  return (
-                    <ListItem
-                      button
-                      onClick={() => {
-                        window.open(event.htmlLink)
-                      }}
-                      key={event.id}
-                    >
-                      <ListItemText
-                        primary={event.summary}
-                        secondary={
-                          event.start.date ? (
-                            <span>{moment(Date.parse(event.start.date)).format('D MMMM')} (all day)</span>
-                          ) : (
-                            <span>{moment(Date.parse(event.start.dateTime)).format('D MMMM, h:mma')} </span>
-                          )
-                        }
-                      />
-                      <br />
-                    </ListItem>
-                  )
-                })}
-              </div>
-            )}
-          </List>
-        ) : (
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'center',
-              alignItems: 'center',
-              fontWeight: 100,
-              fontSize: 12,
-              color: '#aaa'
-            }}
-          >
-            {staff.gmail ? (
-              <span>
-                The user has not shared their Google Calendar with you. You can request access by entering their Gmail address into the
-                &quot;Add a friend&apos;s calendar&quot; field on your Google Calendar sidebar.
-              </span>
-            ) : (
-              <span>The user has not set their Google Calendar account.</span>
-            )}
-          </div>
-        )}
+        <StaffEvents staff={staff} />
       </Grid>
     </Grid>
   )

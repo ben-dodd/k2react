@@ -214,13 +214,7 @@ class CocModal extends React.PureComponent {
         >
           {!blockInput && (doc || wfmJob) && (
             <DialogTitle>
-              <div>
-                <div>Create New Chain of Custody</div>
-                <div className={classes.subtitle}>
-                  {this.state.sampleType === 'air' && 'Membrane Filter Method for Estimating Airborne Asbestos Fibres (NOHSC 3003:2005)'}
-                  {this.state.sampleType === 'bulk' && 'Qualitative Identification of Asbestos in Bulk Samples (AS 4964-2004)'}
-                </div>
-              </div>
+              Create New Chain of Custody
             </DialogTitle>
           )}
           {!blockInput && (doc || wfmJob) ? (
@@ -1086,24 +1080,6 @@ class CocModal extends React.PureComponent {
             <DialogContent className={classes.boxDark}>
               <div className={classes.informationBoxWhiteRounded}>
                 <div style={{ fontSize: 24 }}>Create New Chain of Custody</div>
-                {this.props.me.name === 'Ben Dodd' && (
-                  <div>
-                    <Tooltip title='Step 1: Select your sample type'>
-                      <FormControl>
-                        <RadioGroup
-                          row
-                          aria-label='sampleType'
-                          name='sampleType'
-                          value={this.state.sampleType}
-                          onChange={(e) => this.setState({ sampleType: e.target.value })}
-                        >
-                          <FormControlLabel value='bulk' control={<Radio />} label='Bulk' />
-                          <FormControlLabel value='air' control={<Radio />} label='Air Filter' />
-                        </RadioGroup>
-                      </FormControl>
-                    </Tooltip>
-                  </div>
-                )}
                 <Tooltip title='Enter the job number to get details from WorkflowMax'>
                   <FormControl>
                     <InputLabel shrink>Job Number</InputLabel>
@@ -1112,16 +1088,14 @@ class CocModal extends React.PureComponent {
                       className={classes.bigInput}
                       value={this.state.jobNumber || ''}
                       onChange={(e) => {
-                        // this.setState({ modified: true, });
                         this.setState({
                           jobNumber: e.target.value.replace(/\s/g, '').toUpperCase()
                         })
                       }}
-                      // startAdornment={<InputAdornment position="start">AS</InputAdornment>}
                     />
                   </FormControl>
                 </Tooltip>
-                <Tooltip title='Step 3: Click the button to begin adding samples'>
+                <Tooltip title='Click the button to begin adding samples'>
                   <IconButton onClick={this.wfmSync}>
                     <Go style={{ fontSize: 48 }} />
                   </IconButton>
